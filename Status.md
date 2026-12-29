@@ -1,6 +1,6 @@
 # Wrong Friend: Status
 
-Updated 2026-12-28. Stage 1 of 8 is done. Stage 2 (all 9 steps and the four jobs) is built and tested, but **no round with real people has been played yet**. On the owner's request the first visual pass and the big overhaul (coins, levels, goals, special rounds, first-round help) came before that test. Saving is built but has never run on Roblox, because the place is still a file on the Mac. Next: put the place on Roblox privately, test saving there, then a test with at least 4 real people.
+Updated 2026-12-28. Stage 1 of 8 is done. Stage 2 (all 9 steps and the four jobs) is built and tested, but **no round with real people has been played yet**. On the owner's request the first visual pass and the big overhaul (coins, levels, goals, special rounds, first-round help) came before that test. Saving is built but has never run on Roblox, because the place was only a file on the Mac until now. It is on Roblox since 2026-12-28 (private, not published). Next: test saving there, then a test with at least 4 real people.
 
 ## Decisions
 
@@ -52,7 +52,8 @@ Details Claude chose to make these work, to be checked in testing: marks appear 
 
 ## To do next
 
-- [ ] Owner puts the place on Roblox, private. Then test there: saving, joining again, two servers, the avatar's head, usage statistics.
+- [x] Place saved to Roblox as Wrong Friend, private (place 133737105483572, experience 10796665503)
+- [ ] Test on Roblox: saving, joining again, two servers, the avatar's head, usage statistics.
 - [ ] Owner checks the rewards, prices and special rounds (Claude's first guesses)
 - [ ] After that: make badges on Roblox and enter their IDs in `Progression` (optional `BadgeId`)
 
@@ -497,6 +498,7 @@ Choices Claude made: jobs only in the main part, each job once per round, a fini
 
 ## Development log
 
+- 2026-12-28: Saved to Roblox as Wrong Friend. Private, not published, Team Create on, sharing data for AI training off. Checked: 69 scripts, 6,416 mall parts. From now on the Roblox copy is the one to work in; `Place1.rbxl` is a copy from this day.
 - 2026-12-28: Big overhaul built, tested in Studio and saved. Details under Big overhaul. No rules or times changed; Robux purchases stay closed.
 - 2026-12-28: First visual pass, on the owner's request and ahead of the test with real people. Details under Visual pass.
 - 2026-12-28: Jobs built and tested (step 5b). The clothes job went to Lost and found, because the mall has no clothing store. Tested with 5 and with 4 test players at real round times. Fixed while testing: short messages covered the job window, signs were cut off by walls, and the mouse is freed in first person. Small changes to older parts: `Souvenirs.showItem` can be used by jobs, `NotesScreen` says "finish" for jobs, and `Toast` messages sit lower. Backup from before: `Backups/Place1 after shop stage 3.rbxl`.
