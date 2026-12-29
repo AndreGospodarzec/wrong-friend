@@ -87,6 +87,29 @@ return function(): string
 	check("a failed load tries again", PlayerData.of(player) and PlayerData.of(player).Coins == 510)
 	T.leave(player)
 
+	-- Early saves wait for their turn instead of being skipped
+	local gap = PlayerData.saveGap
+	PlayerData.saveGap = 1
+	T.load(player)
+	for coins = 601, 603 do
+		PlayerData.whenReady(player, function(profile)
+			profile.Coins = coins
+		end)
+		PlayerData.saveSoon(player)
+	end
+	task.wait(0.3)
+	check("an early save waits", saved().Coins == 510)
+	task.wait(1.2)
+	check("an early save isn't lost, also without leaving", saved().Coins == 603 and saved().Lock ~= nil)
+	PlayerData.whenReady(player, function(profile)
+		profile.Coins = 604
+	end)
+	PlayerData.saveSoon(player)
+	T.leave(player)
+	task.wait(1.3)
+	check("a waiting save doesn't take the lock back after leaving", saved().Coins == 604 and saved().Lock == nil)
+	PlayerData.saveGap = gap
+
 	-- Old, broken and newer data
 	local repaired = PlayerData.repair({ Coins = -5, Xp = 0 / 0, Owned = "x", Daily = {}, Extra = 7 })
 	check("broken data is repaired", repaired.Coins == 0 and repaired.Xp == 0 and type(repaired.Owned) == "table" and type(repaired.Daily.Done) == "table" and repaired.Extra == 7)

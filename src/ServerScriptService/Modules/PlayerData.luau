@@ -39,6 +39,7 @@ type Session = {
 	savedAt: number,
 	changed: boolean,
 	leaving: boolean,
+	planned: boolean, -- a save is already waiting for its turn
 }
 type Store = { UpdateAsync: (self: any, key: string, change: (any) -> any) -> any }
 
@@ -51,6 +52,7 @@ local TRIES = 5
 local PlayerData = {}
 PlayerData.isTemporary = false -- true: nothing is really saved
 PlayerData.retryWait = 8 -- between tries when another server still holds the data
+PlayerData.saveGap = 20 -- the shortest time between two early saves of one player
 
 local serverId = HttpService:GenerateGUID(false)
 local sessions: { [Player]: Session } = {}
@@ -201,7 +203,7 @@ local function write(player: Player, session: Session, release: boolean): boolea
 end
 
 local function load(player: Player)
-	local session: Session = { profile = nil, status = "Loading", waiting = {}, saving = false, savedAt = 0, changed = false, leaving = false }
+	local session: Session = { profile = nil, status = "Loading", waiting = {}, saving = false, savedAt = 0, changed = false, leaving = false, planned = false }
 	sessions[player] = session
 	local tries = 0
 	while player.Parent == Players and not session.leaving do
@@ -269,12 +271,25 @@ function PlayerData.onReady(listener: (Player, Profile) -> ())
 	end
 end
 
--- Saves soon after something important, but not more often than every 20 s.
+-- Saves soon after something important, but not more often than every saveGap seconds. A save that
+-- comes too early waits for its turn and then takes everything that changed meanwhile with it.
 function PlayerData.saveSoon(player: Player)
 	local session = sessions[player]
-	if session and session.profile and os.clock() - session.savedAt > 20 then
-		task.spawn(write, player, session, false)
+	if not session or not session.profile or session.planned then
+		return
 	end
+	local early = PlayerData.saveGap - (os.clock() - session.savedAt)
+	if early <= 0 then
+		task.spawn(write, player, session, false)
+		return
+	end
+	session.planned = true
+	task.delay(early, function()
+		session.planned = false
+		if sessions[player] == session and not session.leaving and session.changed then
+			write(player, session, false)
+		end
+	end)
 end
 
 -- "Saved", "NotSaved" (no data stores here) or "Trying"
