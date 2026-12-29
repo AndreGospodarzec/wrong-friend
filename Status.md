@@ -1,6 +1,6 @@
 # Wrong Friend: Status
 
-Updated 2026-12-28. Stage 1 of 8 is done. Stage 2 (all 9 steps and the four jobs) is built and tested, but **no round with real people has been played yet**. On the owner's request the first visual pass and the big overhaul (coins, levels, goals, special rounds, first-round help) came before that test. Saving is built but has never run on Roblox, because the place was only a file on the Mac until now. It is on Roblox since 2026-12-28 (private, not published). Next: test saving there, then a test with at least 4 real people.
+Updated 2026-12-28. Stage 1 of 8 is done. Stage 2 (all 9 steps and the four jobs) is built and tested, but **no round with real people has been played yet**. On the owner's request the first visual pass and the big overhaul (coins, levels, goals, special rounds, first-round help) came before that test. Saving is built and passed a leave-and-come-back test with real Roblox storage in Studio, The place is on Roblox since 2026-12-28 (private, not published). Next: a test with at least 4 real people.
 
 ## Decisions
 
@@ -74,7 +74,9 @@ Details Claude chose to make these work, to be checked in testing: marks appear 
 - [ ] Find 4 to 8 people for the first real test
 
 ## Open issues
-- **Saving is only partly tested with real Roblox storage.** Works: a new player's data is created, written and released on leaving. Not tested yet: earn coins and buy something, leave, come back and find it all again; two servers at once. The logic passed 24 checks with a pretend store.
+- Saving works with real Roblox storage for one player in Studio (2026-12-28). Not tested: two servers at once, and a real player on the Roblox app or website.
+- If a server crashes within 3 minutes after a round, that round's coins can be lost, because `saveSoon` skips a save when the last one was under 20 s ago. Normal leaving always saves. Small fix: save a little later instead of skipping.
+- The console showed "Unknown action nil" many times during a test. That text isn't in the game's scripts; source unknown.
 - Usage statistics and badges: the code is there, nothing has been sent or given yet.
 - Overhaul: tested in Studio with bots, 4 simulated players and a simulated iPhone 7 only. No real people, real phone or controller.
 - Special rounds: all five ran in Studio. Rush hour and Power cuts were checked in detail; for Security cameras, Short memory and Double trouble only that the round runs. A Mystery round hasn't been watched.
@@ -498,6 +500,7 @@ Choices Claude made: jobs only in the main part, each job once per round, a fini
 
 ## Development log
 
+- 2026-12-28: Saving test passed in Studio with real Roblox storage, on the owner's account. Two rounds gave 297 coins, Bubble burst bought for 200, effects volume set to 50%. After leaving and coming back everything was the same: 97 coins, 210 XP, level 2, item owned and worn, 2 achievements, goals, setting.
 - 2026-12-28: Studio Access to API Services turned on (Experience Settings, Security), so test games in Studio now use the real saved data. First real save seen: the owner's profile, 0 coins, lock released. Stopped there because usage ran out. Next: play a round, buy an item with coins, change a setting, stop, start again, compare. If Studio's File menu is short after signing in, restart Studio.
 - 2026-12-28: Uploaded to GitHub, private: https://github.com/AndreGospodarzec/wrong-friend. Backups, concept pictures and CLAUDE.md are left out. The scripts in `src/` are a copy and don't update by themselves.
 - 2026-12-28: Saved to Roblox as Wrong Friend. Private, not published, Team Create on, sharing data for AI training off. Checked: 69 scripts, 6,416 mall parts. From now on the Roblox copy is the one to work in; `Place1.rbxl` is a copy from this day.
