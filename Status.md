@@ -74,7 +74,7 @@ Details Claude chose to make these work, to be checked in testing: marks appear 
 - [ ] Find 4 to 8 people for the first real test
 
 ## Open issues
-- **Saving has never been tested with real Roblox storage.** The logic passed 24 checks with a pretend store. In Studio, progress is forgotten when you stop.
+- **Saving is only partly tested with real Roblox storage.** Works: a new player's data is created, written and released on leaving. Not tested yet: earn coins and buy something, leave, come back and find it all again; two servers at once. The logic passed 24 checks with a pretend store.
 - Usage statistics and badges: the code is there, nothing has been sent or given yet.
 - Overhaul: tested in Studio with bots, 4 simulated players and a simulated iPhone 7 only. No real people, real phone or controller.
 - Special rounds: all five ran in Studio. Rush hour and Power cuts were checked in detail; for Security cameras, Short memory and Double trouble only that the round runs. A Mystery round hasn't been watched.
@@ -498,6 +498,7 @@ Choices Claude made: jobs only in the main part, each job once per round, a fini
 
 ## Development log
 
+- 2026-12-28: Studio Access to API Services turned on (Experience Settings, Security), so test games in Studio now use the real saved data. First real save seen: the owner's profile, 0 coins, lock released. Stopped there because usage ran out. Next: play a round, buy an item with coins, change a setting, stop, start again, compare. If Studio's File menu is short after signing in, restart Studio.
 - 2026-12-28: Uploaded to GitHub, private: https://github.com/AndreGospodarzec/wrong-friend. Backups, concept pictures and CLAUDE.md are left out. The scripts in `src/` are a copy and don't update by themselves.
 - 2026-12-28: Saved to Roblox as Wrong Friend. Private, not published, Team Create on, sharing data for AI training off. Checked: 69 scripts, 6,416 mall parts. From now on the Roblox copy is the one to work in; `Place1.rbxl` is a copy from this day.
 - 2026-12-28: Big overhaul built, tested in Studio and saved. Details under Big overhaul. No rules or times changed; Robux purchases stay closed.
