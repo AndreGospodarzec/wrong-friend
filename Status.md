@@ -498,6 +498,7 @@ Choices Claude made: jobs only in the main part, each job once per round, a fini
 
 ## Development log
 
+- 2026-12-28: Uploaded to GitHub, private: https://github.com/AndreGospodarzec/wrong-friend. Backups, concept pictures and CLAUDE.md are left out. The scripts in `src/` are a copy and don't update by themselves.
 - 2026-12-28: Saved to Roblox as Wrong Friend. Private, not published, Team Create on, sharing data for AI training off. Checked: 69 scripts, 6,416 mall parts. From now on the Roblox copy is the one to work in; `Place1.rbxl` is a copy from this day.
 - 2026-12-28: Big overhaul built, tested in Studio and saved. Details under Big overhaul. No rules or times changed; Robux purchases stay closed.
 - 2026-12-28: First visual pass, on the owner's request and ahead of the test with real people. Details under Visual pass.
