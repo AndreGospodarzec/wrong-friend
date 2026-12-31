@@ -3,6 +3,8 @@
 -- player only and never take a tap. "Less flashing and shaking" in the settings calms them.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Options = require(script.Parent.Options)
 local ShopLook = require(script.Parent.ShopScreen.ShopLook)
@@ -85,6 +87,48 @@ function Moments.mask(color: Color3)
 		end
 	end)
 	task.delay(0.8, mask.Destroy, mask)
+end
+
+-- Mask coins pop out of a place in the mall and fly to you. Only you see them.
+function Moments.coins(from: Vector3, count: number)
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	local source = models and models:FindFirstChild("reward_coin")
+	if not source then
+		return
+	end
+	type Coin = { model: Model, side: Vector3, wait: number }
+	local coins: { Coin } = {}
+	for index = 1, if Options.values.Calm then 1 else count do
+		local model = source:Clone() :: Model
+		model:ScaleTo(0.3)
+		local angle = index / count * math.pi * 2
+		table.insert(coins, { model = model, side = Vector3.new(math.cos(angle) * 1.6, random:NextNumber(1.6, 2.8), math.sin(angle) * 1.6), wait = (index - 1) * 0.07 })
+	end
+	local passed = 0
+	local step: RBXScriptConnection
+	step = RunService.RenderStepped:Connect(function(elapsed)
+		passed += elapsed
+		local body = Players.LocalPlayer.Character
+		local home = if body then body:GetPivot().Position else from
+		local left = 0
+		for _, coin in coins do
+			local t = passed - coin.wait
+			if t > 1.25 then
+				coin.model:Destroy()
+				continue
+			end
+			left += 1
+			if t > 0 then
+				local up = 1 - (1 - math.min(t / 0.55, 1)) ^ 3 -- out of the station, a moment in the air, then to you
+				local home2 = math.clamp((t - 0.7) / 0.5, 0, 1) ^ 2
+				coin.model:PivotTo(CFrame.new((from + coin.side * up):Lerp(home, home2)) * CFrame.Angles(0, t * 11, 0))
+				coin.model.Parent = workspace
+			end
+		end
+		if left == 0 then
+			step:Disconnect()
+		end
+	end)
 end
 
 function Moments.Start()

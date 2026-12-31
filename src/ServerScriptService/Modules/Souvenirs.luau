@@ -19,6 +19,8 @@ local KINDS = { "Souvenir", "Drink" }
 local random = Random.new()
 local taken: { [Player]: { [string]: string } } = {}
 
+local BIGGEST_SIGN = Vector2.new(130, 34) -- in pixels, so a sign close by can't fill a phone screen
+
 local Souvenirs = {}
 
 -- The item's name above the head, for everyone near enough to read it. Jobs uses this too.
@@ -39,6 +41,8 @@ function Souvenirs.showItem(player: Player, item: string)
 	sign.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	sign.MaxDistance = SETTINGS.WatchDistance
 	local text = Instance.new("TextLabel")
+	text.AnchorPoint = Vector2.new(0.5, 1)
+	text.Position = UDim2.fromScale(0.5, 1)
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundColor3 = Color3.fromRGB(16, 14, 34)
 	text.BackgroundTransparency = 0.2
@@ -49,6 +53,9 @@ function Souvenirs.showItem(player: Player, item: string)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.25, 0)
 	corner.Parent = text
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = BIGGEST_SIGN
+	limit.Parent = text
 	text.Parent = sign
 	sign.Parent = body
 	task.delay(SETTINGS.ItemShownTime, sign.Destroy, sign)

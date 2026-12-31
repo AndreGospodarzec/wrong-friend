@@ -197,6 +197,7 @@ local function hold(check: Check): () -> ()
 	Round.setSafe(suspect, true)
 	Jobs.setBlocked(suspect, true)
 	Echoes.setHeld(suspect, true)
+	Bodies.setPose(suspect, "Think")
 	if isCopycat then
 		Disguise.setHeld(true)
 	end
@@ -205,6 +206,7 @@ local function hold(check: Check): () -> ()
 		Round.setSafe(suspect, false)
 		Jobs.setBlocked(suspect, false)
 		Echoes.setHeld(suspect, false)
+		Bodies.setPose(suspect, nil)
 		if isCopycat then
 			Disguise.setHeld(false)
 		end
@@ -399,6 +401,7 @@ function Checks.Start()
 	Round.onPhase(function(phase)
 		if phase == "Roles" then
 			wallets, asked, waitUntil = {}, {}, 0
+			busy, running = false, nil -- only matters if a Check broke off with an error
 			for _, player in People.list() do
 				if Round.groupOf(player) then
 					wallets[player] = { earned = 0, spent = 0, told = "" }

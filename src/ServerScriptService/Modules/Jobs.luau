@@ -73,6 +73,7 @@ local function stop(player: Player, worker: Worker, reason: string?)
 	worker.session = nil
 	worker.closedAt = os.clock()
 	changeUsers(session.station, -1)
+	Bodies.setPose(player, nil)
 	if People.isHere(player) then
 		People.send(jobEvent, player, "Stopped", session.number, reason)
 	end
@@ -99,6 +100,7 @@ local function start(player: Player, worker: Worker, jobId: any)
 		startedAt = os.clock(),
 	}
 	changeUsers(station, 1)
+	Bodies.setPose(player, "Work") -- the same for the Copycat
 	People.send(jobEvent, player, "Started", worker.tries, job.Id, puzzle.Show, puzzle.Answers, puzzle.Tolerance)
 end
 
@@ -108,6 +110,7 @@ local function finish(player: Player, worker: Worker, session: Session)
 	worker.finished[session.job.Id] = true
 	worker.count += 1
 	changeUsers(session.station, -1)
+	Bodies.setPose(player, nil)
 	session.station:SetAttribute("Finishes", (session.station:GetAttribute("Finishes") or 0) + 1)
 	People.send(jobEvent, player, "Finished", session.number, session.job.Id, worker.count)
 	Souvenirs.showItem(player, session.job.Note)

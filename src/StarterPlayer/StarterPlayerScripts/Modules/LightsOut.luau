@@ -14,6 +14,7 @@ local exitEvent = Shared:WaitForChild("ExitEvent") :: RemoteEvent
 local roleGiven = Shared:WaitForChild("RoleGiven") :: RemoteEvent
 local CheckScreen = require(script.Parent.CheckScreen)
 local JobSounds = require(script.Parent.JobScreen.JobSounds)
+local Moments = require(script.Parent.Moments)
 local ShopLook = require(script.Parent.ShopScreen.ShopLook)
 local Toast = require(script.Parent.Toast)
 
@@ -25,6 +26,8 @@ local DARK = {
 	ClockTime = 0,
 	OutdoorAmbient = Color3.fromRGB(58, 54, 104),
 }
+-- The colours turn cold too, so it feels different at once.
+local COLD = { Brightness = 0.02, Contrast = 0.06, Saturation = -0.12, TintColor = Color3.fromRGB(220, 228, 255) }
 
 local LightsOut = {}
 
@@ -56,12 +59,12 @@ local function openExits()
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			BackgroundColor3 = C.Panel,
 			BackgroundTransparency = 0.2,
-			Size = UDim2.fromOffset(92, 40),
+			Size = UDim2.fromOffset(70, 32),
 		}, signGui)
 		ShopLook.round(box, 8)
-		ShopLook.outline(box, C.Cyan, 2)
-		text(box, { FontFace = ShopLook.Title, Size = UDim2.fromScale(1, 0.55), Text = "EXIT", TextColor3 = C.Cyan, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center })
-		text(box, { Name = "Far", Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.4), Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center })
+		ShopLook.outline(box, C.Cyan, 1.5, 0.2)
+		text(box, { FontFace = ShopLook.Title, Size = UDim2.fromScale(1, 0.55), Text = "EXIT", TextColor3 = C.Cyan, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Center })
+		text(box, { Name = "Far", Position = UDim2.fromScale(0, 0.52), Size = UDim2.fromScale(1, 0.4), Text = "", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center })
 		table.insert(signs, { box = box, door = door })
 	end
 end
@@ -99,24 +102,39 @@ function LightsOut.Start()
 	for name in DARK do
 		bright[name] = (Lighting :: any)[name]
 	end
+	local colors = Lighting:WaitForChild("MallColors") :: any
+	local warm = {}
+	for name in COLD do
+		warm[name] = colors[name]
+	end
 	local gui = make("ScreenGui", { Name = "LightsOut", DisplayOrder = 2, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
 	local bar = make("Frame", {
 		Name = "Escape",
-		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = C.Panel,
-		BackgroundTransparency = 0.1,
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(270, 58),
+		BackgroundTransparency = 0.2,
+		Size = UDim2.fromOffset(260, 46),
 		Visible = false,
 	}, gui)
 	ShopLook.round(bar, 12)
-	ShopLook.outline(bar, C.Cyan, 2.5)
-	text(bar, { Name = "Label", FontFace = ShopLook.Title, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 26), Text = "Stay here to escape", TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center })
-	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.BoxLight, Position = UDim2.fromOffset(14, 38), Size = UDim2.new(1, -28, 0, 9) }, bar)
+	ShopLook.outline(bar, C.Cyan, 1.5, 0.2)
+	local barScale = make("UIScale", {}, bar)
+	text(bar, { Name = "Label", FontFace = ShopLook.Title, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 22), Text = "Stay here to escape", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center })
+	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.BoxLight, Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 6) }, bar)
 	ShopLook.round(track, 5)
 	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.Cyan, Size = UDim2.fromScale(0, 1) }, track)
 	ShopLook.round(fill, 5)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	-- Where the other buttons to press are
+	local function placeBar()
+		barScale.Scale = ShopLook.promptSlot(bar)
+	end
+	bar:GetPropertyChangedSignal("Visible"):Connect(function()
+		if bar.Visible then
+			placeBar()
+		end
+	end)
+	placeBar()
 
 	-- Its own screen, because it needs the whole display and lies under all the other screens
 	signGui = make("ScreenGui", { Name = "ExitSigns", DisplayOrder = -1, ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None }, gui.Parent)
@@ -129,13 +147,14 @@ function LightsOut.Start()
 		end
 		isDark = dark
 		ShopLook.tween(Lighting, if dark then 0.5 else 0.8, if dark then DARK else bright)
+		ShopLook.tween(colors, if dark then 0.5 else 0.8, if dark then COLD else warm)
 		if dark and roundState:GetAttribute("Phase") == "Main" then
 			-- Only a power cut: the lights come back, and the exits stay shut.
 			JobSounds.whoosh()
 			if CheckScreen.isRunning() then
-				Toast.show("Power cut! The exits stay shut.")
+				Toast.show("Power cut! The exits stay shut.", C.Gold)
 			else
-				CheckScreen.banner("Power cut!", "The lights come back soon. The exits stay shut.", C.Gold, 3)
+				CheckScreen.banner("Power cut!", "The exits stay shut", C.Gold, 3)
 			end
 		elseif dark then
 			openExits()
@@ -145,7 +164,7 @@ function LightsOut.Start()
 				elseif role == "Echo" then "Two exits are open. Confuse them!"
 				else `Get to an exit and stay there for {STAND_TIME} s`
 			if CheckScreen.isRunning() then
-				Toast.show(`Lights out! {help}`)
+				Toast.show(`Lights out! {help}`, C.Cyan)
 			else
 				CheckScreen.banner("Lights out!", help, C.Cyan, 4)
 			end
@@ -179,13 +198,15 @@ function LightsOut.Start()
 		if what == "Standing" then
 			JobSounds.note(5, 0.4)
 		elseif what == "Shut" then
-			Toast.show("The door stays shut for you")
+			Toast.show("The door stays shut for you", C.Gold)
 		elseif what == "Escaped" then
 			if b then
 				CheckScreen.banner("You escaped!", "Wait here for the others", C.Green, 5)
 				JobSounds.done("Exit")
+				Moments.flash(C.Green, 0.3)
+				Moments.confetti(30)
 			else
-				Toast.show(`{a} escaped`)
+				Toast.show(`{a} escaped`, C.Green)
 				JobSounds.note(12, 0.35)
 			end
 		end

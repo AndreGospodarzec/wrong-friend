@@ -94,8 +94,10 @@ local function celebrate()
 		local group = Round.groupOf(player)
 		local body = Bodies.of(player)
 		local won = body and group and group ~= "Left" and winner == (if group == "Copycat" then "Copycat" else "Friends")
+		if body and group and group ~= "Left" and winner then
+			Bodies.setPose(player, if won then "Win" else "Lose")
+		end
 		if body and won then
-			Emotes.play(body, "Win", true)
 			local effect = if People.isBot(player) then nil else Inventory.wornBy(player, "Victory")
 			if effect == "confetti_pop" then
 				local root = body:FindFirstChild("Head")
@@ -135,6 +137,11 @@ function Emotes.Start()
 		end
 	end)
 	Round.onPhase(function(phase)
+		if phase ~= "Reveal" then
+			for _, player in People.list() do
+				Bodies.setPose(player, nil)
+			end
+		end
 		if phase == "Roles" then
 			for body in playing do
 				stop(body)

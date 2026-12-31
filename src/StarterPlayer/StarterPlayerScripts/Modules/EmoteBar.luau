@@ -45,10 +45,12 @@ function EmoteBar.Start()
 		local small = math.min(area.AbsoluteSize.X, area.AbsoluteSize.Y) < 560
 		local size = if small then Vector2.new(96, 40) else Vector2.new(140, 56)
 		local x = if small then 126 else 182 -- to the right of the shop's button
+		-- On a small screen the Reveal's window lies over it
+		local covered = small and roundState:GetAttribute("Phase") == "Reveal"
 		main = make("TextButton", {
 			Name = "EmoteButton", AnchorPoint = Vector2.new(0, 0.5), AutoButtonColor = false, BackgroundTransparency = 1,
 			Position = UDim2.new(0, x, if small then 0.36 else 0.5, 0), Size = UDim2.fromOffset(size.X, size.Y), Text = "",
-			Visible = mayEmote() and ShopScreen.mayOpen() and not ShopScreen.isOpen(),
+			Visible = mayEmote() and ShopScreen.mayOpen() and not ShopScreen.isOpen() and not covered,
 		}, area)
 		ShopLook.slant(main, size, 14)(C.Panel, C.Gold)
 		text(main, { FontFace = ShopLook.Title, Size = UDim2.fromScale(1, 1), Text = "Emotes", TextSize = size.Y * 0.36, TextXAlignment = Enum.TextXAlignment.Center })

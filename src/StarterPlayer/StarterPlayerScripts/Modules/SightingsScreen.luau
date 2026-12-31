@@ -29,42 +29,40 @@ type Entry = { name: string, places: { Place }, status: string? }
 local SightingsScreen = {}
 
 local function style(text: any, order: number, parent: Instance)
-	text.Size = UDim2.fromScale(1, 0.085)
 	text.LayoutOrder = order
 	text.BackgroundColor3 = C.Panel
-	text.BackgroundTransparency = 0.22
+	text.BackgroundTransparency = 0.35
 	text.BorderSizePixel = 0
 	text.FontFace = ShopLook.Medium
-	text.TextWrapped = true
 	text.TextColor3 = Color3.new(1, 1, 1)
-	text.TextScaled = true
+	text.TextTruncate = Enum.TextTruncate.AtEnd
 	text.TextXAlignment = Enum.TextXAlignment.Left
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 17
-	limit.Parent = text
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0, 10)
 	padding.PaddingRight = UDim.new(0, 6)
 	padding.Parent = text
 	ShopLook.round(text, 6)
 	-- A coloured line at the left: blue is seen lately, gold is not seen for a while, grey is out
-	ShopLook.make("Frame", { Name = "Mark", BackgroundColor3 = C.Cyan, Position = UDim2.fromOffset(-7, 3), Size = UDim2.new(0, 3, 1, -6) }, text)
+	ShopLook.make("Frame", { Name = "Mark", BackgroundColor3 = C.Cyan, Position = UDim2.fromOffset(-7, 3), Size = UDim2.new(0, 2, 1, -6) }, text)
 	text.Parent = parent
 end
 
-local function describe(entry: Entry, since: number): (string, Color3)
+local function describe(entry: Entry, since: number, isShort: boolean): (string, Color3)
 	if entry.status then
 		return `{entry.name}: {entry.status}`, GREY
 	end
 	local now = workspace:GetServerTimeNow()
 	local parts = {}
 	for _, place in entry.places do
-		table.insert(parts, `{place.area} {math.max(0, math.floor(now - place.at))} s ago`)
+		table.insert(parts, `{place.area} {math.max(0, math.floor(now - place.at))}s`)
 	end
 	local newest = if entry.places[1] then entry.places[1].at else since
 	local missing = now - newest >= GameSettings.Sightings.NotSeenAfter
-	local text = if #parts > 0 then table.concat(parts, ", before: ") else "no sighting yet"
-	return `{entry.name}: {text}{if missing then " (not seen for a while)" else ""}`, if missing then YELLOW else Color3.new(1, 1, 1)
+	if missing and isShort then
+		parts[2] = nil -- leaves room for "missing" on a phone
+	end
+	local text = if #parts > 0 then table.concat(parts, ", ") else "not seen yet"
+	return `{entry.name}: {text}{if missing and #parts > 0 then " (missing)" else ""}`, if missing then YELLOW else Color3.new(1, 1, 1)
 end
 
 -- The nearest visible person whose body is under the tap.
@@ -104,8 +102,7 @@ function SightingsScreen.Start()
 	gui.Enabled = false
 	local list = Instance.new("Frame")
 	list.Name = "List"
-	list.Position = UDim2.new(0, 8, 0.02, 0)
-	list.Size = UDim2.fromScale(0.3, 0.56)
+	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1
 	list.Parent = gui
 	local layout = Instance.new("UIListLayout")
@@ -118,7 +115,7 @@ function SightingsScreen.Start()
 	title.FontFace = ShopLook.Title
 	title.TextColor3 = C.Cyan
 	title.AutoButtonColor = false
-	ShopLook.outline(title, C.Cyan, 1.5, 0.3)
+	ShopLook.outline(title, C.Cyan, 1, 0.5)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local entries: { Entry }? = nil
@@ -126,6 +123,26 @@ function SightingsScreen.Start()
 	local isOpen: () -> boolean
 	local toggle: () -> ()
 	local rows: { TextLabel } = {}
+
+	-- Upright the list lies open over the mall for a moment, so there its rows are taller.
+	-- On a phone held sideways the rows get lower when they would reach the walking control.
+	local function fitRows()
+		local hud = ShopLook.hud(gui.AbsoluteSize)
+		local height = if not hud.Small then math.floor(20 * hud.Scale) elseif hud.Upright then 22 else 16
+		local titleHeight = if not hud.Small then math.floor(24 * hud.Scale) elseif hud.Upright then 32 else 24
+		local textSize, gap = hud.Text, 2
+		if hud.Small and not hud.Upright then
+			local count = if entries then #entries else 0
+			if ShopLook.linesEnd() + 30 + count * 18 > gui.AbsoluteSize.Y * 0.72 then
+				height, titleHeight, textSize, gap = 13, 18, 10, 1
+			end
+		end
+		layout.Padding = UDim.new(0, gap)
+		title.Size, title.TextSize = UDim2.new(1, 0, 0, titleHeight), textSize
+		for _, row in rows do
+			row.Size, row.TextSize = UDim2.new(1, 0, 0, height), textSize
+		end
+	end
 
 	local function draw()
 		local current = entries or {}
@@ -138,7 +155,7 @@ function SightingsScreen.Start()
 			end
 		end
 		local folded = not open and gui.AbsoluteSize.Y > gui.AbsoluteSize.X
-		title.Text = if folded then `Missing: {gone}` else `Who is missing? {if open then "(tap to hide)" else "(tap to show)"}`
+		title.Text = if folded then `Missing: {gone}` else `Who is missing?  {if open then "-" else `{gone}  +`}`
 		title.TextColor3 = if folded and gone > 0 then YELLOW else C.Cyan
 		for index = 1, math.max(#rows, #current) do
 			local row = rows[index]
@@ -150,29 +167,27 @@ function SightingsScreen.Start()
 			local entry = current[index]
 			row.Visible = open and entry ~= nil
 			if entry then
-				local words, color = describe(entry, since)
+				local words, color = describe(entry, since, ShopLook.hud(gui.AbsoluteSize).Small)
 				row.Text, row.TextColor3 = words, color;
 				(row:FindFirstChild("Mark") :: Frame).BackgroundColor3 = if color == YELLOW or color == GREY then color else C.Cyan
 			end
 		end
+		fitRows()
 	end
 
-	isOpen, toggle = ShopLook.dock(gui, list, "Left", 0.56, false, function()
+	isOpen, toggle = ShopLook.dock(gui, list, "Left", false, function()
 		if isOpen then
 			draw()
 		end
 	end)
 	title.Activated:Connect(toggle)
 	sightingsList.OnClientEvent:Connect(function(newEntries: { Entry }?, newSince: number)
-		if newEntries and not entries then
-			Toast.show("Tap a person to add them to the list")
-		end
 		entries, since = newEntries, newSince
 		gui.Enabled = newEntries ~= nil
 		draw()
 	end)
 	markPerson.OnClientEvent:Connect(function(worked: boolean, text: string, delay: number?)
-		Toast.show(if worked then `Marked {text}. On the list in {delay} s.` else text)
+		Toast.show(if worked then `Marked {text}. On the list in {delay} s` else text, if worked then C.Green else C.Gold)
 	end)
 
 	-- During the reveal the result says it all, and the Shop button needs the space.

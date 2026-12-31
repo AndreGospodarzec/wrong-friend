@@ -14,6 +14,23 @@ Version 1.1, 2026-12-28. **Approved by the owner on 2026-12-28.** The owner then
 
 First categories (owner): lobby outfits, masks, victory animations, emotes and caught effects. Trails, footsteps and name tags wait, because a disguise has to copy them first.
 
+## Proposal for Robux items (2026-12-29, needs the owner's yes)
+
+Nothing below is active. All of it is looks only and never worn during a round, so it can't help anyone win or show who the Copycat is.
+
+| When | Item | State | Suggested price |
+|---|---|---|---|
+| First | Shop mannequin (outfit) | 3D model finished, not uploaded | 149 Robux |
+| First | Golden smile (mask) | 3D model finished, not uploaded | 79 Robux |
+| Later, if people come back | VIP: name tag and one outfit | Not made | 299 Robux |
+| Not recommended now | Coin packs | Not made | |
+
+Why no coin packs yet: a simulation of the rewards says everything sold for coins takes about 40 to 50 rounds. Selling coins would make that short list even shorter.
+
+Prices are guesses. Roblox pays the creator 70%, so 149 becomes about 104 and 79 about 55.
+
+Before selling: publish privately, make each pass on Roblox, write the purchase module, test a cut-off purchase and the same receipt twice.
+
 ## 1. What exists today
 
 Checked in the open place: 21 scripts, and none of them deal with money, saving or a shop.

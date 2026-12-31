@@ -275,15 +275,15 @@ function PAGE.Help(list)
 		{ "If you are the Copycat", Color3.fromRGB(255, 90, 90), "Stay near a friend to study them, then copy them. Catch friends when nobody is looking." },
 		{ "If you were caught", C.Violet, "You are an Echo. Send out decoys that look like you and fool your friends." },
 	} do
-		local box = row(list, 78, part[2] :: Color3)
-		line(box, part[1] :: string, 12, 6, 12, 22, { FontFace = ShopLook.Title, TextColor3 = part[2] })
-		line(box, part[3] :: string, 12, 28, 12, 46, { FontFace = ShopLook.Medium, TextYAlignment = Enum.TextYAlignment.Top });
-		(box:FindFirstChildWhichIsA("TextLabel") :: any).Name = "Title"
-	end
-	for _, label in list:GetDescendants() do
-		if label:IsA("UITextSizeConstraint") and label.MaxTextSize > 30 then
-			label.MaxTextSize = 14
-		end
+		-- As high as its words
+		local box = row(list, 0, part[2] :: Color3)
+		box.AutomaticSize = Enum.AutomaticSize.Y
+		make("UIPadding", { PaddingBottom = UDim.new(0, 10) }, box)
+		line(box, part[1] :: string, 12, 6, 12, 22, { FontFace = ShopLook.Title, Name = "Title", TextColor3 = part[2] })
+		text(box, {
+			AutomaticSize = Enum.AutomaticSize.Y, FontFace = ShopLook.Medium, Name = "Words", Position = UDim2.fromOffset(12, 30),
+			Size = UDim2.new(1, -24, 0, 0), Text = part[3], TextSize = 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top,
+		})
 	end
 end
 
@@ -341,6 +341,7 @@ local function buildWindow()
 	ShopLook.round(close, 8)
 	ShopLook.springy(close)
 	close.Activated:Connect(ProgressScreen.close)
+	ShopLook.padKey(close, Enum.KeyCode.ButtonB, ProgressScreen.close, UDim2.fromScale(0, 1))
 
 	local tabs: { [string]: (boolean) -> () } = {}
 	local gap = 4
@@ -433,6 +434,7 @@ local function showCard(paid: any)
 	}, mine)
 	ShopLook.round(close, 8)
 	close.Activated:Connect(closeCard)
+	ShopLook.padKey(close, Enum.KeyCode.ButtonB, closeCard, UDim2.fromScale(0, 1))
 
 	local list = make("ScrollingFrame", {
 		AutomaticCanvasSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, CanvasSize = UDim2.new(), Position = UDim2.fromOffset(12, 50),
@@ -519,9 +521,11 @@ local function addButton()
 	ShopLook.slant(new, size, 14)(C.Panel, C.Cyan)
 	levelLabel = text(new, { FontFace = ShopLook.Title, Size = UDim2.fromScale(1, 1), TextSize = size.Y * 0.4, TextXAlignment = Enum.TextXAlignment.Center })
 	ShopLook.springy(new)
-	new.Activated:Connect(function()
+	local function open()
 		ProgressScreen.open()
-	end)
+	end
+	new.Activated:Connect(open)
+	ShopLook.padKey(new, Enum.KeyCode.DPadRight, open)
 	openButton = new
 	refreshButton()
 end
@@ -574,7 +578,13 @@ function ProgressScreen.Start()
 			refreshButton()
 		end)
 	end)
-	ShopScreen.onToggle(refreshButton)
+	ShopScreen.onToggle(function()
+		if ShopScreen.isOpen() then -- only one window at a time
+			ProgressScreen.close()
+			closeCard()
+		end
+		refreshButton()
+	end)
 
 	local resizes = 0
 	area:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

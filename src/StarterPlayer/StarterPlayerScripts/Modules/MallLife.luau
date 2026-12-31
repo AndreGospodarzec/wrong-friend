@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local roundState = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoundState")
 local JobSounds = require(script.Parent.JobScreen.JobSounds)
 local Options = require(script.Parent.Options)
+local ShopDoors = require(script.Parent.ShopDoors)
 
 local NEAR = 100 -- in studs. Decoration farther away than this stands still, to spare phones.
 local DARK = Color3.fromRGB(24, 20, 48)
@@ -19,7 +20,7 @@ local DARK = Color3.fromRGB(24, 20, 48)
 -- Quiet on purpose: you must still hear footsteps.
 type Loop = { id: number, volume: number, at: Vector3?, reach: number? }
 local LOOPS: { [string]: Loop } = {
-	Crowd = { id = 9112787272, volume = 0.1 },
+	Crowd = { id = 9112787272, volume = 0.6 },
 	Fountain = { id = 9120557693, volume = 0.25, at = Vector3.new(0, 4, 0), reach = 60 },
 	Birds = { id = 9112831284, volume = 0.3, at = Vector3.new(-17, 8, 88), reach = 60 },
 	Arcade = { id = 9112816246, volume = 0.22, at = Vector3.new(-66, 6, -88), reach = 60 },
@@ -67,6 +68,23 @@ local function moveMask(mask: Model): (number) -> ()
 	local home = mask:GetPivot()
 	return function(now)
 		mask:PivotTo(home * CFrame.new(0, math.sin(now * 0.8) * 0.7, 0) * CFrame.Angles(0, now * 0.25, math.sin(now * 0.5) * 0.06))
+	end
+end
+
+-- The mask coins over the information stands turn.
+local function moveCoins(folder: Instance): (number) -> ()
+	local coins: { { model: Model, home: CFrame } } = {}
+	for _, coin in folder:GetChildren() do
+		if coin:IsA("Model") then
+			table.insert(coins, { model = coin, home = coin:GetPivot() })
+		end
+	end
+	return function(now)
+		for _, coin in coins do
+			if near(coin.home.Position) then
+				coin.model:PivotTo(coin.home * CFrame.new(0, math.sin(now * 1.3) * 0.18, 0) * CFrame.Angles(0, now * 0.9, 0))
+			end
+		end
 	end
 end
 
@@ -168,6 +186,7 @@ local function movePixels(things: Instance): (number) -> ()
 end
 
 -- A market stand and its name disappear while the camera is at it, so they never block your view.
+-- The names show only until everyone has picked. After that they would cover the shop signs.
 local function clearStands(trim: Instance, stands: Instance): () -> ()
 	local parts: { BasePart } = {}
 	for _, part in trim:GetChildren() do
@@ -177,6 +196,8 @@ local function clearStands(trim: Instance, stands: Instance): () -> ()
 	end
 	return function()
 		local eye = workspace.CurrentCamera.CFrame.Position
+		local phase = roundState:GetAttribute("Phase")
+		local named = phase == "Waiting" or phase == "Lobby" or phase == "Roles" or phase == "Fountain"
 		for _, part in parts do
 			local goal = if near(part.Position, 9) or (eye.Y > part.Position.Y and near(part.Position, 14)) then 1 else 0
 			if part.LocalTransparencyModifier ~= goal then
@@ -186,7 +207,7 @@ local function clearStands(trim: Instance, stands: Instance): () -> ()
 		for _, stand in stands:GetChildren() do
 			local label = stand:FindFirstChild("Label")
 			if label and stand:IsA("BasePart") then
-				(label :: BillboardGui).Enabled = not near(stand.Position + Vector3.new(0, 7, 0), 16)
+				(label :: BillboardGui).Enabled = named and not near(stand.Position + Vector3.new(0, 7, 0), 16)
 			end
 		end
 	end
@@ -301,11 +322,13 @@ function MallLife.Start()
 			return rooms:WaitForChild(room):WaitForChild("Decor"):WaitForChild("Things")
 		end
 		local mask = moveMask(look:WaitForChild("Mask"):WaitForChild("FloatingMask") :: Model)
+		local coins = moveCoins(look:WaitForChild("MaskCoins"))
 		local train = moveTrain(things("Toy shop"):WaitForChild("Train"))
 		local robot = makeRobot(holder)
 		local equalizer = moveEqualizer(things("Music store"))
 		local pixels = movePixels(things("Arcade"))
 		local stands = clearStands(look:WaitForChild("StandTrim"), mall:WaitForChild("Stands"))
+		local doors = ShopDoors.make(look:WaitForChild("SlidingDoors"))
 		local switch = lightSwitch(mall)
 		local panes: { BasePart } = {}
 		for _, part in look:WaitForChild("Upstairs"):GetChildren() do
@@ -352,8 +375,10 @@ function MallLife.Start()
 		RunService.RenderStepped:Connect(function(elapsed)
 			local now = workspace:GetServerTimeNow() % 100000 -- the same on every screen
 			mask(now)
+			coins(now)
 			train(now)
 			robot(now)
+			doors(elapsed, isDark)
 			waited += elapsed
 			if waited >= 0.08 then -- these don't need to be smooth
 				waited = 0

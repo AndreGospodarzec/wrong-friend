@@ -13,13 +13,15 @@ local IDS = {
 	GuitarTune = "rbxassetid://9044737933",
 	Boom = "rbxassetid://9125484511",
 	Heart = "rbxassetid://9043365842",
+	FriendsWin = "rbxassetid://136010378542579",
+	CopycatWins = "rbxassetid://82529636953463",
 }
 
 local JobSounds = {}
 
 local sounds: { [string]: Sound } = {}
 
-local function play(name: string, volume: number, speed: number)
+local function play(name: string, volume: number, speed: number, longest: number?)
 	local sound = sounds[name]:Clone() -- a copy, so quick sounds don't cut each other off
 	sound.Volume = volume
 	sound.PlaybackSpeed = speed
@@ -29,7 +31,7 @@ local function play(name: string, volume: number, speed: number)
 	end)
 	sound.Parent = SoundService
 	sound:Play()
-	task.delay(6, sound.Destroy, sound)
+	task.delay(longest or 6, sound.Destroy, sound)
 end
 
 -- A note some half steps above the lowest one
@@ -48,6 +50,11 @@ end
 -- A deep hit, for the big moments
 function JobSounds.boom()
 	play("Boom", 0.55, 1.15)
+end
+
+-- The short music when it is clear who won
+function JobSounds.ending(friendsWon: boolean)
+	play(if friendsWon then "FriendsWin" else "CopycatWins", 0.5, 1, 14)
 end
 
 -- A heartbeat for some seconds

@@ -17,6 +17,7 @@ local jobEvent = Shared:WaitForChild("JobEvent") :: RemoteEvent
 local JobSounds = require(script.JobSounds)
 local JobStations = require(script.JobStations)
 local ShopLook = require(script.Parent.ShopScreen.ShopLook)
+local Moments = require(script.Parent.Moments)
 local Toast = require(script.Parent.Toast)
 
 local make, text, C = ShopLook.make, ShopLook.text, ShopLook.Colors
@@ -68,13 +69,20 @@ local function fit(panel: Frame)
 	return size
 end
 
--- The line with your jobs, your notes behind the window, and the signs in the mall
+-- The lines at the top left. A mini-game leaves room for them, except on a phone held upright.
+function JobScreen.showsLines(): boolean
+	return not covered and (window == nil or area.AbsoluteSize.X >= area.AbsoluteSize.Y)
+end
+
+-- Your lines at the top left, and the signs in the mall
 local function refresh()
 	refreshTracker()
 	JobStations.show(isOpen and not window and not covered, finished, near and near.Id)
-	local notes = Players.LocalPlayer.PlayerGui:FindFirstChild("NotesScreen") :: ScreenGui?
-	if notes then
-		notes.Enabled = window == nil and not covered
+	for _, name in { "NotesScreen", "Coach" } do
+		local screen = Players.LocalPlayer.PlayerGui:FindFirstChild(name) :: ScreenGui?
+		if screen then
+			screen.Enabled = JobScreen.showsLines()
+		end
 	end
 end
 
@@ -312,6 +320,10 @@ local function celebrate(mine: Window, total: number)
 	task.delay(1.6, function()
 		if window == mine then
 			close()
+			local station = workspace.Mall.Jobs:FindFirstChild(mine.Job.Id) :: Model?
+			if station then
+				Moments.coins(station:GetPivot().Position + Vector3.new(0, 3, 0), 5)
+			end
 		end
 	end)
 end
@@ -373,7 +385,6 @@ local function addPrompt()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.74),
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Text = "",
 		Visible = false,
@@ -418,7 +429,7 @@ local function addPrompt()
 		refresh()
 		if near then
 			name.Text = near.Name
-			local size = if math.min(area.AbsoluteSize.X, area.AbsoluteSize.Y) < 560 then 0.85 else 1.1
+			local size = ShopLook.promptSlot(prompt)
 			fitScale.Scale = size * 0.8
 			ShopLook.tween(fitScale, 0.2, { Scale = size }, Enum.EasingStyle.Back)
 		end
@@ -437,18 +448,16 @@ local function addKeys()
 	context.Parent = gui
 end
 
--- One line that says which jobs are left, under your notes
+-- The first line at the top left: which jobs are left
 local function addTracker(): () -> ()
 	local label = text(area, {
 		Name = "Jobs",
-		RichText = true,
 		Visible = false,
 		ZIndex = 0,
 	})
-	make("UITextSizeConstraint", { MaxTextSize = 17 }, label)
-	ShopLook.hudLine(label, 1)
+	ShopLook.hudLine(label, 1, C.Cyan)
 	return function()
-		label.Visible = isOpen and not window and not covered
+		label.Visible = isOpen and JobScreen.showsLines()
 		local places = {}
 		for _, job in JobList do
 			if not finished[job.Id] then
@@ -488,7 +497,7 @@ function JobScreen.Start()
 				close()
 			end
 			if reason then
-				Toast.show(reason)
+				Toast.show(reason, C.Gold)
 			end
 		elseif what == "Finished" then
 			local number, jobId, total = ...
@@ -505,6 +514,7 @@ function JobScreen.Start()
 			local scale = window.Panel:FindFirstChildOfClass("UIScale") :: UIScale
 			scale.Scale = fit(window.Panel)
 		end
+		refresh()
 	end)
 end
 

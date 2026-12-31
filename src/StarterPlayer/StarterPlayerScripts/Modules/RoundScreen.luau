@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GameSettings = require(Shared:WaitForChild("GameSettings"))
@@ -26,17 +28,29 @@ local PHASE_NAMES = {
 -- What to do in each part, shown for a moment when it starts. LightsOut and RevealScreen show their own.
 local GOALS = {
 	Fountain = {
-		Friend = { "Meet at the fountain", "Take a souvenir and a drink. Remember who takes what!" },
-		Copycat = { "Meet at the fountain", "Take a souvenir and a drink, like everyone else" },
+		Friend = { "Meet at the fountain", "Remember who takes what" },
+		Copycat = { "Meet at the fountain", "Take something, like everyone else" },
 	},
 	Main = {
-		Friend = { "The mall is open", "Do jobs, and mark the friends you see" },
-		Copycat = { "The mall is open", "Stay near a friend to study them, then copy them" },
+		Friend = { "The mall is open", "Do jobs. Tap a friend to mark them" },
+		Copycat = { "The mall is open", "Study a friend, then copy them" },
 	},
 }
+local ORDER = { "Roles", "Fountain", "Main", "LightsOut", "Reveal", "Lobby" }
 local RED = Color3.fromRGB(255, 90, 90) -- red is only for the Copycat
 local PALE = Color3.fromRGB(205, 195, 255)
+local CARD_TIME = 4.5 -- seconds your role stays in the middle, before the mall is free to look at
 local HURRY = 10 -- the clock turns gold for the last seconds
+
+-- About how long it takes until the next round, for someone who waits. In whole 10 seconds.
+local function untilNextRound(phase: string, left: number): string
+	local at = table.find(ORDER, phase) or #ORDER
+	for index = at + 1, #ORDER do
+		left += (GameSettings.Phases :: any)[ORDER[index]]
+	end
+	left = math.ceil(left / 10) * 10
+	return string.format("%d:%02d", left // 60, left % 60)
+end
 
 local RoundScreen = {}
 
@@ -61,7 +75,7 @@ function RoundScreen.Start()
 	}, gui)
 	make("UIListLayout", {
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 4),
+		Padding = UDim.new(0, 3),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, top)
 	local timer = ShopLook.pill(top, C.Cyan, { Name = "Timer", FontFace = ShopLook.Title, LayoutOrder = 1, RichText = true, Visible = false })
@@ -73,14 +87,13 @@ function RoundScreen.Start()
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = C.Panel,
-		BackgroundTransparency = 0.08,
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(330, 176),
+		BackgroundTransparency = 0.15,
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(280, 132),
 		Visible = false,
 	}, gui)
-	ShopLook.round(card, 16)
-	local cardLine = ShopLook.outline(card, C.Cyan, 2.5)
-	local cardGlow = ShopLook.glow(card, C.Cyan, 26)
+	ShopLook.round(card, 12)
+	local cardLine = ShopLook.outline(card, C.Cyan, 1.5, 0.2)
 	local cardScale = make("UIScale", {}, card)
 	local function line(name: string, y: number, height: number, font: Font, limit: number): TextLabel
 		local label = text(card, {
@@ -96,15 +109,15 @@ function RoundScreen.Start()
 		make("UITextSizeConstraint", { MaxTextSize = limit }, label)
 		return label
 	end
-	local message = line("Message", 82, 36, ShopLook.Title, 30)
-	local detail = line("Detail", 120, 44, ShopLook.Medium, 17)
+	local message = line("Message", 56, 28, ShopLook.Title, 23)
+	local detail = line("Detail", 86, 36, ShopLook.Medium, 14)
 	-- The special rule of this round, under the card
 	local twist = ShopLook.pill(card, C.Gold, {
 		Name = "Twist",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 1, 10),
+		Position = UDim2.new(0.5, 0, 1, 8),
 		TextColor3 = C.Gold,
-		TextSize = 16,
+		TextSize = 13,
 		Visible = false,
 	})
 	local icon: Frame? = nil
@@ -113,11 +126,18 @@ function RoundScreen.Start()
 	local size = 1
 	local function fit()
 		local space = gui.AbsoluteSize
-		local small = math.min(space.X, space.Y) < 560
-		timer.TextSize = if small then 21 else 34
-		info.TextSize = if small then 11 else 17
-		size = math.clamp(math.min(space.X / 380, space.Y / 400), 0.6, 1.3)
+		local hud = ShopLook.hud(space)
+		timer.TextSize = if hud.Small then 18 else math.floor(26 * hud.Scale)
+		info.TextSize = hud.Text
+		size = math.clamp(math.min(space.X / 380, space.Y / 400), 0.75, 1.2)
 		cardScale.Scale = size
+		-- Roblox's chat would cover your tasks at the top left, and on a computer the bottom left is free.
+		-- On a phone the walking control is there, so there the chat stays at the top, closed until you open it.
+		local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+		if chat then
+			chat.VerticalAlignment = if hud.Small then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom
+			chat.HeightScale = if hud.Small then 1 else 0.7
+		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
@@ -126,7 +146,7 @@ function RoundScreen.Start()
 	local function showCard(title: string, words: string, color: Color3)
 		card.Visible = title ~= ""
 		message.Text, detail.Text = title, words
-		message.TextColor3, cardLine.Color, cardGlow.Color = color, color, color
+		message.TextColor3, cardLine.Color = color, color
 		if title ~= shown then
 			shown = title
 			if icon then
@@ -136,8 +156,8 @@ function RoundScreen.Start()
 			if title ~= "" then
 				icon = ShopLook.icon(card, "Mask", { if color == RED then RED else C.Text }, {
 					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 12),
-					Size = UDim2.fromOffset(66, 66),
+					Position = UDim2.new(0.5, 0, 0, 9),
+					Size = UDim2.fromOffset(44, 44),
 				})
 				cardScale.Scale = size * 0.7
 				ShopLook.tween(cardScale, 0.35, { Scale = size }, Enum.EasingStyle.Back)
@@ -146,6 +166,7 @@ function RoundScreen.Start()
 	end
 
 	local myRole: string? = nil
+	local cardUntil = 0
 
 	local function refresh()
 		local phase = roundState:GetAttribute("Phase")
@@ -153,17 +174,27 @@ function RoundScreen.Start()
 		local isCopycat = myRole == "Copycat"
 		local isEcho = myRole == "Echo"
 		local roleColor = if isCopycat then RED elseif isEcho then PALE else C.Cyan
+		-- Roblox's player list lies on the top right corner. It is hidden for everyone alike, so it says
+		-- nothing about who the Copycat is.
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not playing or phase == "Reveal")
+		end)
 		cover.Visible = playing and phase ~= "Reveal" and myRole == nil
 		info.Visible = false
 		local twistName = roundState:GetAttribute("TwistName")
-		twist.Visible = twistName ~= nil and phase == "Roles" and not cover.Visible
+		local showsRole = phase == "Roles" and os.clock() < cardUntil
+		twist.Visible = twistName ~= nil and showsRole and not cover.Visible
 		twist.Text = `Special round: {twistName or ""}`
 
 		if phase == "Waiting" then
-			showCard("Waiting for players", `{#Players:GetPlayers()} here, {GameSettings.Players.Min} needed`, C.Cyan)
+			showCard("", "", C.Cyan)
+			info.Visible = true
+			info.Text = `Waiting for players: {#Players:GetPlayers()} of {GameSettings.Players.Min}`
+			info.TextColor3 = C.Cyan
 		elseif cover.Visible then
-			showCard("A round is running", "You join the next one. Look at the shop or your goals until then.", C.Cyan)
-		elseif phase == "Roles" then
+			local left = math.max(0, roundState:GetAttribute("EndsAt") - workspace:GetServerTimeNow())
+			showCard("A round is running", `You play in about {untilNextRound(phase, left)}. Look at the shop or your goals until then.`, C.Cyan)
+		elseif showsRole then
 			showCard(
 				if isCopycat then "You are the Copycat" else "You are a friend",
 				if isCopycat
@@ -174,9 +205,9 @@ function RoundScreen.Start()
 		else
 			showCard("", "", C.Cyan)
 			if playing and phase ~= "Reveal" then
-				local role = if isCopycat then "Copycat" elseif isEcho then "Echo" elseif myRole == "Escaped" then "You are out" else "Friend"
+				local role = if isCopycat then "Copycat" elseif isEcho then "Echo" elseif myRole == "Escaped" then "Out" else "Friend"
 				info.Visible = true
-				info.Text = `{role}  |  Escaped {roundState:GetAttribute("Escaped")} of {roundState:GetAttribute("MustEscape")}`
+				info.Text = `{role}  |  Escaped {roundState:GetAttribute("Escaped")}/{roundState:GetAttribute("MustEscape")}`
 				info.TextColor3 = roleColor
 			end
 		end
@@ -190,15 +221,18 @@ function RoundScreen.Start()
 		local phase = roundState:GetAttribute("Phase")
 		if name == "Phase" and (phase == "Lobby" or phase == "Waiting") then
 			myRole = nil
+		elseif name == "Phase" and phase == "Roles" then
+			cardUntil = os.clock() + CARD_TIME
+			task.delay(CARD_TIME + 0.05, refresh)
 		end
 		refresh()
 		local goal = if name == "Phase" and myRole then (GOALS :: any)[phase] else nil
 		if goal then
 			local words = if myRole == "Copycat" then goal.Copycat else goal.Friend
-			CheckScreen.banner(words[1], words[2], C.Cyan, 4)
+			CheckScreen.banner(words[1], words[2], C.Cyan, 3.5)
 			local twistName = roundState:GetAttribute("TwistName")
 			if phase == "Main" and twistName then
-				task.delay(4.3, function()
+				task.delay(4, function()
 					if roundState:GetAttribute("Phase") == "Main" and not CheckScreen.isRunning() then
 						CheckScreen.banner(twistName, roundState:GetAttribute("TwistText"), C.Gold, 4)
 					end
@@ -225,8 +259,11 @@ function RoundScreen.Start()
 			return
 		end
 		lastLeft = left
+		if cover.Visible and left % 10 == 0 then
+			refresh()
+		end
 		timer:SetAttribute("Phase", phase)
-		timer.Text = string.format('<font size="%d" color="#B9B9E1">%s</font>  %d:%02d', math.floor(timer.TextSize * 0.55), phaseName, left // 60, left % 60)
+		timer.Text = string.format('<font size="%d" color="#B9B9E1">%s</font>  %d:%02d', math.floor(timer.TextSize * 0.6), phaseName, left // 60, left % 60)
 		local hurry = left <= HURRY and (phase == "Main" or phase == "LightsOut")
 		timer.TextColor3 = if hurry then C.Gold else C.Text
 		timerLine.Color = if hurry then C.Gold else C.Cyan

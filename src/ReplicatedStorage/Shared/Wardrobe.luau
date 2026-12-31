@@ -5,6 +5,9 @@
 -- An outfit recolours the body and leaves out normal clothes. Outfits and masks can also have parts
 -- that are fixed to a limb. Sizes and places are shares of that limb, so they fit every body:
 -- 1 is as wide, high or deep as the limb, and -0.5 on the last axis is its front.
+--
+-- A 3D model takes the place of these simple parts when ReplicatedStorage has a folder "Models"
+-- with a model named after the item. Each of its parts has the attributes Limb, Share and Place.
 
 type Piece = {
 	Limb: string,
@@ -20,6 +23,8 @@ type Look = {
 	HideAccessories: boolean?, -- otherwise hair, hats and face accessories stay
 	Pieces: { Piece },
 }
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local rgb = Color3.fromRGB
 local v = Vector3.new
@@ -40,6 +45,14 @@ local function addSmile(pieces: { Piece }, color: Color3, glow: boolean, front: 
 		})
 	end
 end
+
+-- Its shiny shell with gold joints is a 3D model. Without the model it's plain white plastic.
+LOOKS.shop_mannequin = {
+	Body = rgb(236, 238, 250),
+	Head = rgb(236, 238, 250),
+	HideAccessories = true,
+	Pieces = {},
+}
 
 LOOKS.mall_shadow = {
 	Body = rgb(38, 34, 80),
@@ -173,9 +186,30 @@ local KEPT_ACCESSORIES = {
 
 local Wardrobe = {}
 
+-- The 3D model of an item, if it has one.
+local function modelOf(itemId: string): Instance?
+	local models = ReplicatedStorage:FindFirstChild("Models")
+	return models and models:FindFirstChild(itemId)
+end
+
+-- Fixes one part to a limb. Its size and place are shares of the limb.
+local function fix(part: BasePart, limb: BasePart, share: Vector3, place: Vector3)
+	part.Size = limb.Size * share
+	part.Anchored = false
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Massless = true
+	local offset = CFrame.new(limb.Size * place)
+	part.CFrame = limb.CFrame * offset
+	local weld = Instance.new("Weld")
+	weld.Part0 = limb
+	weld.Part1 = part
+	weld.C0 = offset
+	weld.Parent = part
+end
+
 -- Whether this item is finished and can be shown.
 function Wardrobe.has(itemId: string?): boolean
-	return itemId ~= nil and LOOKS[itemId] ~= nil
+	return itemId ~= nil and (LOOKS[itemId] ~= nil or modelOf(itemId) ~= nil)
 end
 
 -- The player's own look with an outfit over it. Doesn't change ownLook.
@@ -216,12 +250,30 @@ end
 -- Fixes an item's parts to a body, in place of the ones already in that slot.
 function Wardrobe.addPieces(body: Model, slot: string, itemId: string?)
 	Wardrobe.removePieces(body, slot)
-	local look = itemId and LOOKS[itemId]
-	if not look or #look.Pieces == 0 then
+	if not itemId then
 		return
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = `Worn{slot}`
+
+	local model = modelOf(itemId)
+	if model then
+		for _, template in model:GetChildren() do
+			local limb = body:FindFirstChild(template:GetAttribute("Limb") or "Head")
+			if template:IsA("BasePart") and limb and limb:IsA("BasePart") then
+				local part = template:Clone()
+				fix(part, limb, template:GetAttribute("Share"), template:GetAttribute("Place"))
+				part.Parent = folder
+			end
+		end
+		folder.Parent = body
+		return
+	end
+
+	local look = LOOKS[itemId]
+	if not look or #look.Pieces == 0 then
+		return
+	end
 	for _, piece in look.Pieces do
 		local limb = body:FindFirstChild(piece.Limb)
 		if not limb or not limb:IsA("BasePart") then
@@ -229,23 +281,14 @@ function Wardrobe.addPieces(body: Model, slot: string, itemId: string?)
 		end
 		local part = Instance.new("Part")
 		part.Name = piece.Limb
-		part.Size = limb.Size * piece.Size
 		part.Color = piece.Color
 		part.Material = if piece.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
-		part.Massless = true
 		if piece.Round then
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
 			mesh.Parent = part
 		end
-		local place = CFrame.new(limb.Size * piece.Place)
-		part.CFrame = limb.CFrame * place
-		local weld = Instance.new("Weld")
-		weld.Part0 = limb
-		weld.Part1 = part
-		weld.C0 = place
-		weld.Parent = part
+		fix(part, limb, piece.Size, piece.Place)
 		part.Parent = folder
 	end
 	folder.Parent = body

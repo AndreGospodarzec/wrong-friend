@@ -72,13 +72,13 @@ local function button(parent: Instance, props: { [string]: any }): TextButton
 	for name, value in props do
 		result[name] = value
 	end
-	make("UITextSizeConstraint", { MaxTextSize = 16 }, result)
+	make("UITextSizeConstraint", { MaxTextSize = 13 }, result)
 	make("UIPadding", {
 		PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5),
 		PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3),
 	}, result)
 	ShopLook.round(result, 6)
-	ShopLook.outline(result, C.Violet, 1.5, 0.3)
+	ShopLook.outline(result, C.Violet, 1, 0.5)
 	result.Parent = parent
 	return result
 end
@@ -91,51 +91,32 @@ function EchoScreen.Start()
 		Active = true,
 		AnchorPoint = Vector2.new(1, 0),
 		BackgroundColor3 = C.Panel,
-		BackgroundTransparency = 0.15,
-		Position = UDim2.new(1, -8, 0.02, 0),
-		Size = UDim2.fromScale(0.3, 0.6),
+		BackgroundTransparency = 0.25,
 	}, gui)
 	ShopLook.round(panel, 10)
-	ShopLook.outline(panel, C.Violet, 2)
+	ShopLook.outline(panel, C.Violet, 1, 0.3)
 	make("UIPadding", {
 		PaddingLeft = UDim.new(0, 7), PaddingRight = UDim.new(0, 7),
 		PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 7),
 	}, panel)
 	local status = text(panel, {
 		Name = "Status",
-		Size = UDim2.fromScale(1, 0.13),
 		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	make("UITextSizeConstraint", { MaxTextSize = 17 }, status)
-	local faces = make("Frame", { Name = "Faces", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.15), Size = UDim2.fromScale(1, 0.58) }, panel)
-	local grid = make("UIGridLayout", {
-		CellPadding = UDim2.fromScale(0.02, 0.03),
-		CellSize = UDim2.fromScale(0.49, 0.176),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, faces)
-	-- One column on a phone held upright, because two would make the names tiny
+	make("UITextSizeConstraint", { MaxTextSize = 14 }, status)
+	local faces = make("Frame", { Name = "Faces", BackgroundTransparency = 1 }, panel)
+	local grid = make("UIGridLayout", { CellPadding = UDim2.fromOffset(3, 3), SortOrder = Enum.SortOrder.LayoutOrder }, faces)
 	local faceCount = 0
-	local function fitGrid()
-		local upright = gui.AbsoluteSize.Y > gui.AbsoluteSize.X
-		-- The names share the whole height, so they are easy to hit with a thumb.
-		local height = math.min(0.18, 1 / math.max(1, faceCount) - 0.012)
-		grid.CellSize = if upright then UDim2.fromScale(1, height) else UDim2.fromScale(0.49, 0.176)
-		grid.CellPadding = if upright then UDim2.fromScale(0, 0.012) else UDim2.fromScale(0.02, 0.03)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitGrid)
-	local flicker = button(panel, { Name = "Flicker", Position = UDim2.fromScale(0, 0.75), Size = UDim2.fromScale(1, 0.13) })
+	local flicker = button(panel, { Name = "Flicker" })
 	local score = text(panel, {
 		Name = "Fooled",
-		Position = UDim2.fromScale(0, 0.9),
-		Size = UDim2.fromScale(1, 0.1),
 		TextColor3 = C.Gold,
 		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	})
-	make("UITextSizeConstraint", { MaxTextSize = 15 }, score)
+	make("UITextSizeConstraint", { MaxTextSize = 12 }, score)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	fitGrid()
 
 	flicker.Activated:Connect(function()
 		JobSounds.click()
@@ -143,7 +124,7 @@ function EchoScreen.Start()
 	end)
 
 	-- On a phone held upright a tap on the top line folds the panel away.
-	local fold = make("TextButton", { Name = "Fold", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.14), Text = "", ZIndex = 5 }, panel)
+	local fold = make("TextButton", { Name = "Fold", BackgroundTransparency = 1, Text = "", ZIndex = 5 }, panel)
 	local isOpen: () -> boolean
 	local toggle: () -> ()
 	local function showOpen()
@@ -153,13 +134,21 @@ function EchoScreen.Start()
 		local upright = gui.AbsoluteSize.Y > gui.AbsoluteSize.X
 		local all = isOpen() or not upright
 		faces.Visible, flicker.Visible, score.Visible = all, all, all
-		if not all then
-			panel.Size = UDim2.new(0.29, 0, 0, 40)
-		end
-		status.Size = UDim2.fromScale(1, if all then 0.13 else 1)
+		-- From top to bottom: what you are, the names, dimming a shop, how many you fooled.
+		local hud = ShopLook.hud(gui.AbsoluteSize)
+		local line = if hud.Small then 28 else math.floor(26 * hud.Scale)
+		-- One column. Only a phone held sideways needs two for more than four names.
+		local columns = if hud.Small and not hud.Upright and faceCount > 4 then 2 else 1
+		local tall = math.ceil(faceCount / columns) * (line + 3)
+		grid.CellSize = UDim2.new(1 / columns, if columns == 2 then -2 else 0, 0, line)
+		status.Size = UDim2.new(1, 0, 0, 20)
 		fold.Size = status.Size
+		faces.Position, faces.Size = UDim2.fromOffset(0, 23), UDim2.new(1, 0, 0, tall)
+		flicker.Position, flicker.Size = UDim2.fromOffset(0, 23 + tall), UDim2.new(1, 0, 0, line)
+		score.Position, score.Size = UDim2.fromOffset(0, 25 + tall + line), UDim2.new(1, 0, 0, 15)
+		panel.Size = UDim2.new(panel.Size.X, UDim.new(0, if all then 52 + tall + line else 32))
 	end
-	isOpen, toggle = ShopLook.dock(gui, panel, "Right", 0.6, true, showOpen)
+	isOpen, toggle = ShopLook.dock(gui, panel, "Right", true, showOpen)
 	fold.Activated:Connect(function()
 		if gui.AbsoluteSize.Y > gui.AbsoluteSize.X then
 			toggle()
@@ -174,7 +163,7 @@ function EchoScreen.Start()
 		local seen: { [Player]: boolean } = {}
 		if new then
 			faceCount = #new.faces
-			fitGrid()
+			showOpen()
 			for order, face in new.faces do
 				seen[face.player] = true
 				if not buttons[face.player] then
@@ -207,10 +196,10 @@ function EchoScreen.Start()
 		elseif what == "Dim" then
 			dim(value)
 		elseif what == "Fooled" then
-			Toast.show(FOOLED[value])
+			Toast.show(FOOLED[value], C.Green)
 			JobSounds.note(12, 0.4)
 		elseif what == "Refused" then
-			Toast.show(value)
+			Toast.show(value, C.Gold)
 		end
 	end)
 

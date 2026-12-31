@@ -1,5 +1,5 @@
 --!strict
--- NotesScreen: the Take button at the fountain, and your own notes below the clock.
+-- NotesScreen: the Take button at the fountain, and your own notes at the top left.
 -- It only asks the server. The server decides whether you get the item.
 
 local Players = game:GetService("Players")
@@ -16,6 +16,8 @@ local roundState = Shared:WaitForChild("RoundState")
 local takeItem = Shared:WaitForChild("TakeItem") :: RemoteEvent
 local noteAdded = Shared:WaitForChild("NoteAdded") :: RemoteEvent
 
+local RED = Color3.fromRGB(255, 90, 90) -- red is only for the Copycat
+
 local NotesScreen = {}
 
 function NotesScreen.Start()
@@ -24,28 +26,48 @@ function NotesScreen.Start()
 	gui.Name = "NotesScreen"
 	gui.ResetOnSpawn = false
 	local own = ShopLook.text(gui, { Name = "OwnNotes", FontFace = ShopLook.Medium, Text = "", TextColor3 = C.Gold })
-	ShopLook.make("UITextSizeConstraint", { MaxTextSize = 17 }, own)
-	ShopLook.hudLine(own, 3)
+	ShopLook.hudLine(own, 3, C.Gold)
 	local button = ShopLook.make("TextButton", {
 		Name = "Take",
-		AnchorPoint = Vector2.new(0.5, 0),
 		AutoButtonColor = false,
 		BackgroundColor3 = C.BoxLight,
 		FontFace = ShopLook.Title,
-		Position = UDim2.fromScale(0.5, 0.68),
-		Size = UDim2.fromScale(0.4, 0.11),
+		Size = UDim2.fromOffset(290, 50), -- like the other buttons to press
 		Text = "",
 		TextColor3 = C.Text,
 		TextScaled = true,
 		Visible = false,
 	}, gui) :: TextButton
-	ShopLook.make("UITextSizeConstraint", { MaxTextSize = 24 }, button)
-	ShopLook.make("UISizeConstraint", { MaxSize = Vector2.new(330, 64) }, button)
+	ShopLook.make("UITextSizeConstraint", { MaxTextSize = 20 }, button)
 	ShopLook.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, button)
 	ShopLook.round(button, 12)
-	ShopLook.outline(button, C.Cyan, 2.5)
+	ShopLook.outline(button, C.Cyan, 2)
 	ShopLook.springy(button)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function placeButton()
+		local scale = ShopLook.promptSlot(button)
+		button.Size = UDim2.fromOffset(290 * scale, 50 * scale)
+	end
+	button:GetPropertyChangedSignal("Visible"):Connect(function()
+		if button.Visible then
+			placeButton()
+		end
+	end)
+	placeButton()
+
+	-- The sign above your own head is for the others. On your screen it would cover the middle.
+	local function onBody()
+		local body = Players.LocalPlayer.Character
+		if body then
+			body.ChildAdded:Connect(function(child)
+				if child.Name == "TakenItem" and child:IsA("BillboardGui") then
+					child.Enabled = false
+				end
+			end)
+		end
+	end
+	Players.LocalPlayer:GetPropertyChangedSignal("Character"):Connect(onBody)
+	onBody()
 
 	local values: { string } = {}
 	local have: { [string]: boolean } = {}
@@ -55,25 +77,25 @@ function NotesScreen.Start()
 		local missing = {}
 		for _, kind in { "Souvenir", "Drink" } do
 			if not have[kind] then
-				table.insert(missing, `a {kind:lower()}`)
+				table.insert(missing, kind:lower())
 			end
 		end
 		if roundState:GetAttribute("Phase") == "Fountain" and #missing > 0 then
-			own.Text = `Take {table.concat(missing, " and ")} from the stands`
+			own.Text = `Take a {table.concat(missing, " and a ")}`
 		else
-			own.Text = if #values > 0 then `Your notes: {table.concat(values, ", ")}` else ""
+			own.Text = if #values > 0 then `Notes: {table.concat(values, ", ")}` else ""
 		end
 	end
 
 	noteAdded.OnClientEvent:Connect(function(otherName: string?, kind: string, value: string)
 		if otherName then
-			Toast.show(`You saw {otherName} {if kind == "Job" then "finish" else "take"}: {value}`)
+			Toast.show(`You saw {otherName} {if kind == "Job" then "finish" else "take"}: {value}`, RED)
 			return
 		end
 		have[kind] = true
 		table.insert(values, value)
 		if kind ~= "Job" then -- the job's own window says it
-			Toast.show(`Noted: {value}`)
+			Toast.show(`Noted: {value}`, C.Green)
 		end
 		refresh()
 	end)

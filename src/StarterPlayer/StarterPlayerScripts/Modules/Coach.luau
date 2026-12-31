@@ -1,10 +1,12 @@
 --!strict
--- Coach: one short tip under your notes during someone's first two rounds, and the question
+-- Coach: one short tip below your notes during someone's first two rounds, and the question
 -- "Who was the Copycat?" for people who have escaped and wait for the others.
 -- The tips only repeat the rules. They never use anything the player couldn't know.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local progressEvent = Shared:WaitForChild("ProgressEvent") :: RemoteEvent
@@ -19,26 +21,26 @@ local TIP_TIME = 14
 
 local TIPS: { [string]: { [string]: { string } } } = {
 	Fountain = {
-		Friend = { "Walk to a stand to take a souvenir", "Now a drink. Remember who takes what!" },
-		Copycat = { "Take a souvenir and a drink, like a friend" },
+		Friend = { "Walk up to a stand to take", "Remember who takes what" },
+		Copycat = { "Act like a friend" },
 	},
 	Main = {
 		Friend = {
 			"Follow the signs to your jobs",
-			"Tap a friend to mark where you saw them",
-			"Two places at once? One of them is false",
-			"Jobs give you a Memory Check to test someone",
+			"Tap a friend to mark them",
+			"Two places at once? One is fake",
+			"Jobs give you a Memory Check",
 		},
 		Copycat = {
-			"Walk next to a friend to study them",
-			"Studied to 100%? Tap the name to copy them",
-			"Catch friends when nobody is near",
+			"Stay near a friend to study",
+			"Tap a studied name to copy",
+			"Catch a friend who is alone",
 		},
-		Echo = { "Tap a face to send out a decoy" },
+		Echo = { "Tap a name to be a decoy" },
 	},
 	LightsOut = {
-		Friend = { "Run to a blue exit and stay there" },
-		Copycat = { "Wait near an exit. They must come to you!" },
+		Friend = { "Stand at a blue exit" },
+		Copycat = { "Wait near an exit" },
 		Echo = { "Send a decoy to an exit" },
 	},
 }
@@ -49,7 +51,7 @@ function Coach.Start()
 	local gui = make("ScreenGui", { Name = "Coach", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
 	local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 	local tip = text(area, { Name = "Tip", Text = "", TextColor3 = C.Green })
-	ShopLook.hudLine(tip, 4)
+	ShopLook.hudLine(tip, 4, C.Green)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local role: string? = nil
@@ -116,6 +118,9 @@ function Coach.Start()
 				Text = name, TextColor3 = C.Text, TextSize = 14, TextTruncate = Enum.TextTruncate.AtEnd,
 			}, box)
 			ShopLook.round(button, 8)
+			if index == 1 and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+				GuiService.SelectedObject = button
+			end
 			button.Activated:Connect(function()
 				progressEvent:FireServer("Guess", name)
 			end)

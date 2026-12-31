@@ -233,10 +233,12 @@ end
 
 local function leave(player: Player)
 	local session = sessions[player]
-	if session then
+	if session and not session.leaving then -- leaving and a closing server can both ask for this
 		session.leaving = true
 		write(player, session, true)
-		sessions[player] = nil
+		if sessions[player] == session then
+			sessions[player] = nil
+		end
 	end
 end
 
@@ -332,16 +334,12 @@ function PlayerData.Start()
 	end
 	Players.PlayerRemoving:Connect(leave)
 	game:BindToClose(function()
-		local open = 0
 		for player in table.clone(sessions) do
-			open += 1
-			task.spawn(function()
-				leave(player)
-				open -= 1
-			end)
+			task.spawn(leave, player)
 		end
+		-- Also waits for the ones that were already being saved.
 		local startedAt = os.clock()
-		while open > 0 and os.clock() - startedAt < 25 do
+		while next(sessions) ~= nil and os.clock() - startedAt < 25 do
 			task.wait()
 		end
 	end)

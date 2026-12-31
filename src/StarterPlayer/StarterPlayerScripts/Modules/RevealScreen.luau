@@ -69,8 +69,7 @@ local function drawMap(parent: Instance): Frame
 			Size = UDim2.fromScale(1, 1),
 			Text = room.Name,
 			TextColor3 = C.SoftText,
-			TextSize = 8,
-			TextTransparency = 0.25,
+			TextSize = 10,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
@@ -223,8 +222,12 @@ function RevealScreen.Start()
 		line("Caught", 308, 24, `Caught: {if #story.caught > 0 then table.concat(story.caught, ", ") else "nobody"}`, C.SoftText, ShopLook.Medium, 14)
 		local map = drawMap(mine)
 
-		for index, step in if friendsWon then { 0, 4, 7, 12 } else { 7, 3, 0, -5 } do
-			task.delay((index - 1) * 0.12, JobSounds.note, step, 0.5)
+		if story.reason == "CopycatLeft" then -- nobody won
+			for index, step in { 7, 3, 0, -5 } do
+				task.delay((index - 1) * 0.12, JobSounds.note, step, 0.5)
+			end
+		else
+			JobSounds.ending(friendsWon)
 		end
 
 		local count = #story.x
@@ -283,7 +286,13 @@ function RevealScreen.Start()
 			close()
 		end
 	end)
+	-- Upright the window is as wide as the phone, so it lies over the shop buttons and the news.
+	local function order()
+		gui.DisplayOrder = if gui.AbsoluteSize.Y > gui.AbsoluteSize.X then 7 else 4
+	end
+	order()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		order()
 		if panel then
 			local scale = panel:FindFirstChildOfClass("UIScale") :: UIScale
 			scale.Scale = JobScreen.fit(panel)

@@ -72,6 +72,14 @@ The round ends at the first of these:
 
 If an active friend leaves the game, the required number drops by one (never below 1). The Copycat then needs just as many catches as before, so leaving helps neither side, unless so many leave that the number reaches 1. An Echo leaving changes nothing.
 
+### Safety rules (added 2026-12-29)
+
+These change nothing in a normal round.
+
+- Overtime ends after 27 s at the latest (a 10 s Check, a 12 s chase and 5 s to spare).
+- There is no Reset, because a new body would be a way to flee. Whoever tries to walk in different directions for 6 s without getting anywhere is moved to the nearest free spot, at most 10 studs away and in the same area.
+- If a script fails, the round stops without a winner or reward and a new lobby starts.
+
 ### Special rounds
 
 About 4 of 10 rounds have one special rule, shown to everyone. Never when someone plays their first round. In 1 of 5 of those, nobody is told the rule until the Reveal (Mystery round).
@@ -256,14 +264,15 @@ Things to watch in testing:
 - Players can hop over the balcony railing and drop down without damage (owner, 2026-12-28).
 - The escalators stand still and work both ways, like ramps (owner, 2026-12-28).
 
-Built on 2026-12-28 (224 x 224 studs). Clockwise from the top left: Arcade, Toy shop, Food court, Music store, Photo studio, Garden, Service hall, Lost and found. Back doors join neighbouring rooms, so there is a full route round the mall that avoids the fountain. A tall screen behind most shop doors stops people looking straight in.
+Built on 2026-12-28 (224 x 224 studs). Clockwise from the top left: Arcade, Toy shop, Food court, Music store, Photo studio, Garden, Service hall, Lost and found. Back doors join neighbouring rooms, so there is a full route round the mall that avoids the fountain. A tall screen behind most shop doors stops people looking straight in. Since 2026-12-29 every doorway has glass doors that slide open for anyone who comes near. They never block anyone, make no sound, can be seen through and stay open during lights out.
 
 ## Mood and mask
 
-Night indigo and violet, neon blue for safety, warm light in shops, red only for the Copycat. The white grinning mask is the logo, the catch effect and later the main collectible. The aim is suspense and a Mild rating. At lights out all lamps go off, and mostly the exits glow. The final thumbnail must not show the Roblox logo, blood-like splatter or a knife.
+Night indigo and violet, neon blue for safety, warm light in shops, red only for the Copycat. The white grinning mask is the logo, the catch effect and later the main collectible. The aim is suspense and a Mild rating. At lights out all lamps go off, the colours turn cold, and mostly the exits glow. Whoever escapes stands on a small street outside. The final thumbnail must not show the Roblox logo, blood-like splatter or a knife.
 
 ## Technical rules
 
+- Everyone moves in exactly the same way (walking, running, jumping, and the poses for work, a Check, being caught, winning and losing). The Copycat never gets a movement or pose of its own, except the raised mask that everyone near can see.
 - One server function decides who has won, using the groups in the Winning section. Nothing else may end a round.
 - The server never sends whether a Check suspect was real, or whether the name was right.
 - The server chooses roles, records notes and decides every catch, Check and win. A player's device is told only what that player may know.

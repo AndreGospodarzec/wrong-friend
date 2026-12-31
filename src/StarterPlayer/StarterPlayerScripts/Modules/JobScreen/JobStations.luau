@@ -41,6 +41,7 @@ local function addSign(station: Model, job: JobList.Job)
 		PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0),
 		PaddingRight = UDim.new(0.05, 0), PaddingTop = UDim.new(0.16, 0),
 	}, label)
+	ShopLook.make("UISizeConstraint", { MaxSize = Vector2.new(190, 38) }, label) -- in pixels, so it stays small close by
 	signs[job.Id] = { Gui = gui, Label = label, Line = line }
 end
 

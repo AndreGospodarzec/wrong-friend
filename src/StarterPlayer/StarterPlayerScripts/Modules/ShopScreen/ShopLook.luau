@@ -2,7 +2,9 @@
 -- ShopLook: the shop's colours and its neon building blocks (panels, slanted boxes, icons).
 -- Everything is drawn from simple shapes, so there are no pictures to load on a phone.
 
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local ShopLook = {}
 
@@ -102,59 +104,217 @@ function ShopLook.pill(parent: Instance, color: Color3, props: { [string]: any }
 	return label
 end
 
--- Turns a label into one of the lines under the clock: 1 is jobs, 2 is the Memory Check, 3 is your notes, 4 is a tip.
--- They belong to different screens, so this keeps them from covering each other.
-function ShopLook.hudLine(label: TextLabel, row: number)
-	local area = label.Parent :: any
-	label.AnchorPoint = Vector2.new(0.5, 0)
+---- Where things are on the screen during a round
+-- The middle stays free for the mall. Top left: your tasks, and the list of sightings below them.
+-- Top middle: the clock and one banner. Top right: the private panel of a Copycat or an Echo, and
+-- short messages below it. Bottom middle: buttons to press.
+
+export type Hud = { Small: boolean, Upright: boolean, Scale: number, Column: number, Text: number, Top: number }
+
+-- Every size in the round comes from here, so all screens grow and shrink together.
+function ShopLook.hud(space: Vector2): Hud
+	local small = math.min(space.X, space.Y) < 560
+	local upright = space.Y > space.X
+	local scale = if small then 0.85 else math.clamp(math.min(space.X / 1400, space.Y / 700), 0.95, 1.4)
+	return {
+		Small = small,
+		Upright = upright,
+		Scale = scale,
+		Column = math.floor(if small then (if upright then space.X * 0.56 else math.clamp(space.X * 0.31, 170, 236)) else 262 * scale),
+		Text = math.floor(if small then 11 else 13 * scale),
+		-- On a phone held upright the columns start below the clock and the banner.
+		Top = if small and upright then 98 else 8,
+	}
+end
+
+-- Fades an object and everything in it, back to how see-through each part normally is.
+local FADES = { "BackgroundTransparency", "TextTransparency", "Transparency" }
+function ShopLook.fade(root: GuiObject, shown: boolean, seconds: number)
+	local parts = root:GetDescendants()
+	table.insert(parts, root)
+	for _, part: any in parts do
+		local goal = {}
+		for _, name in FADES do
+			local fits = if name == "Transparency"
+				then part:IsA("UIStroke")
+				elseif name == "TextTransparency" then part:IsA("TextLabel")
+				else part:IsA("GuiObject")
+			if fits then
+				local normal = part:GetAttribute(name)
+				if normal == nil then
+					normal = part[name]
+					part:SetAttribute(name, normal)
+				end
+				goal[name] = if shown then normal else 1
+			end
+		end
+		for name, value in goal do
+			if seconds <= 0 then
+				part[name] = value
+			else
+				ShopLook.tween(part, seconds, { [name] = value })
+			end
+		end
+	end
+end
+
+-- The lines at the top left: 1 is jobs, 2 is the Memory Check, 3 is your notes, 4 is a tip.
+-- They belong to different screens. This stacks the ones in use, without gaps.
+local lines: { [number]: TextLabel } = {}
+local movedListeners: { () -> () } = {}
+local linesEnd = 0
+
+-- How far down the lines reach, in pixels.
+function ShopLook.linesEnd(): number
+	return linesEnd
+end
+
+function ShopLook.onLinesMoved(listener: () -> ())
+	table.insert(movedListeners, listener)
+end
+
+local function stackLines()
+	local y: number? = nil
+	for row = 1, 4 do
+		local label = lines[row]
+		local gui = label and label:FindFirstAncestorOfClass("ScreenGui")
+		if label and gui then
+			y = y or ShopLook.hud(gui.AbsoluteSize).Top
+			if gui.Enabled and label.Visible and label.Text ~= "" then
+				label.Position = UDim2.fromOffset(8, y :: number)
+				y = (y :: number) + label.AbsoluteSize.Y + 2
+			end
+		end
+	end
+	if y and y ~= linesEnd then
+		linesEnd = y
+		for _, listener in movedListeners do
+			listener()
+		end
+	end
+end
+
+function ShopLook.hudLine(label: TextLabel, row: number, color: Color3)
+	local gui = label:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+	label.AutomaticSize = Enum.AutomaticSize.Y -- a long line gets a second row instead of tiny letters
 	label.BackgroundColor3 = ShopLook.Colors.Panel
-	label.TextScaled = true
 	label.TextWrapped = true
-	label.TextStrokeTransparency = 1
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	ShopLook.round(label, 7)
+	ShopLook.round(label, 6)
 	make("UIPadding", {
-		PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6),
-		PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2),
+		PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 6),
+		PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3),
 	}, label)
+	make("Frame", { Name = "Mark", BackgroundColor3 = color, Position = UDim2.fromOffset(-7, 1), Size = UDim2.new(0, 2, 1, -2) }, label)
+	lines[row] = label
 	local function place()
-		local space = area.AbsoluteSize
-		local small = math.min(space.X, space.Y) < 560
-		local height = if not small then 25 elseif space.Y > space.X then 27 else 17
-		label.Position = UDim2.new(0.5, 0, 0, (if small then 58 else 90) + (row - 1) * (height + 2))
-		label.Size = UDim2.new(0.38, 0, 0, height)
+		local hud = ShopLook.hud(gui.AbsoluteSize)
+		label.TextSize = hud.Text
+		label.Size = UDim2.fromOffset(hud.Column, 0)
+		stackLines()
 	end
 	local function plate()
-		label.BackgroundTransparency = if label.Text == "" then 1 else 0.35
+		local isEmpty = label.Text == ""
+		label.BackgroundTransparency = if isEmpty then 1 else 0.35;
+		(label:FindFirstChild("Mark") :: Frame).Visible = not isEmpty
+		stackLines()
 	end
-	area:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	gui:GetPropertyChangedSignal("Enabled"):Connect(stackLines)
 	label:GetPropertyChangedSignal("Text"):Connect(plate)
-	place()
+	label:GetPropertyChangedSignal("Visible"):Connect(stackLines)
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(stackLines)
 	plate()
+	place()
+end
+
+-- Puts a button to press at the bottom middle, below your own body, on the lowest free place. It keeps
+-- that place while it can be seen, so buttons never swap places under a thumb. Call it when the button
+-- appears. On a phone held upright the places are above the walking and jumping controls.
+local places: { [GuiObject]: number } = {}
+
+local function placePrompt(prompt: GuiObject): number
+	local gui = prompt:FindFirstAncestorOfClass("ScreenGui")
+	local hud = ShopLook.hud(if gui then gui.AbsoluteSize else Vector2.new(1400, 700))
+	local bottom = if hud.Small then (if hud.Upright then 140 else 6) else 22 * hud.Scale
+	local step = if hud.Small then 44 else 48 * hud.Scale
+	prompt.AnchorPoint = Vector2.new(0.5, 1)
+	prompt.Position = UDim2.new(0.5, 0, 1, -math.floor(bottom + (places[prompt] - 1) * step))
+	return hud.Scale * (if hud.Small then 0.94 else 0.8)
+end
+
+function ShopLook.promptSlot(prompt: GuiObject): number
+	local isNew = places[prompt] == nil
+	local taken = {}
+	for other, place in places do
+		if other ~= prompt and other.Visible then
+			taken[place] = true
+		end
+	end
+	local place = 1
+	while taken[place] do
+		place += 1
+	end
+	places[prompt] = place
+	if isNew then
+		local gui = prompt:FindFirstAncestorOfClass("ScreenGui") :: ScreenGui
+		gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			placePrompt(prompt)
+		end)
+	end
+	return placePrompt(prompt)
 end
 
 -- The lists at the left and the right side. Held sideways or on a computer they are always there.
--- On a phone held upright they fold away to a small button, and an open one lies below the clock
+-- On a phone held upright they fold away to a small button, and an open one lies below your tasks
 -- with room to read it. Only one is open at a time.
--- Returns a function that says whether the list is open, and one that opens or closes it.
-function ShopLook.dock(gui: ScreenGui, list: GuiObject, side: "Left" | "Right", tall: number, openFirst: boolean, changed: () -> ()): (() -> boolean, () -> ())
+-- "changed" fits the rows to the list. Returns a function that says whether the list is open, and one
+-- that opens or closes it.
+local rightPanels: { [ScreenGui]: GuiObject } = {}
+local rightListeners: { () -> () } = {}
+
+function ShopLook.onRightMoved(listener: () -> ())
+	table.insert(rightListeners, listener)
+end
+
+-- How far down the panel at the top right reaches, or 0 if there is none.
+function ShopLook.rightEnd(): number
+	for gui, panel in rightPanels do
+		if gui.Enabled and panel.Visible then
+			return panel.AbsolutePosition.Y - gui.AbsolutePosition.Y + panel.AbsoluteSize.Y
+		end
+	end
+	return 0
+end
+
+function ShopLook.dock(gui: ScreenGui, list: GuiObject, side: "Left" | "Right", openFirst: boolean, changed: () -> ()): (() -> boolean, () -> ())
 	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 	local open = true
+	if side == "Right" then
+		rightPanels[gui] = list
+		local function moved()
+			for _, listener in rightListeners do
+				listener()
+			end
+		end
+		gui:GetPropertyChangedSignal("Enabled"):Connect(moved)
+		list:GetPropertyChangedSignal("AbsoluteSize"):Connect(moved)
+	end
 	local function upright(): boolean
 		return gui.AbsoluteSize.Y > gui.AbsoluteSize.X
 	end
 	local function place()
+		local hud = ShopLook.hud(gui.AbsoluteSize)
 		local x = if side == "Left" then UDim.new(0, 8) else UDim.new(1, -8)
 		list.AnchorPoint = Vector2.new(if side == "Left" then 0 else 1, 0)
 		if not upright() then
-			list.Position = UDim2.new(x, UDim.new(0.02, 0))
-			list.Size = UDim2.fromScale(0.3, tall)
+			list.Position = UDim2.new(x, UDim.new(0, if side == "Left" then linesEnd + 6 else 8))
+			list.Size = UDim2.fromOffset(hud.Column, 0)
 		elseif open then
-			list.Position = UDim2.new(x, UDim.new(0, 178))
-			list.Size = UDim2.new(0.62, 0, 0, 310)
+			list.Position = UDim2.new(x, UDim.new(0, math.max(linesEnd, hud.Top) + 6))
+			list.Size = UDim2.new(0.62, 0, 0, 0)
 		else
 			list.Position = UDim2.new(x, UDim.new(0, 8))
-			list.Size = UDim2.new(0.29, 0, 0, 310)
+			list.Size = UDim2.new(0.29, 0, 0, 0)
 		end
 		changed()
 	end
@@ -174,6 +334,7 @@ function ShopLook.dock(gui: ScreenGui, list: GuiObject, side: "Left" | "Right", 
 		place()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(onSize)
+	ShopLook.onLinesMoved(place)
 	playerGui:GetAttributeChangedSignal("OpenList"):Connect(function()
 		if open and upright() and playerGui:GetAttribute("OpenList") ~= gui.Name then
 			open = false
@@ -208,6 +369,35 @@ function ShopLook.springy(button: GuiButton)
 	button.MouseButton1Down:Connect(to(0.96))
 	button.MouseButton1Up:Connect(to(1))
 	return scale
+end
+
+-- With a controller, this key presses the button too. Its picture is in the button's corner.
+function ShopLook.padKey(button: GuiButton, keyCode: Enum.KeyCode, pressed: () -> (), corner: UDim2?)
+	local context = make("InputContext", { Name = "PadContext" }, nil)
+	local action = make("InputAction", { Name = "Press", Type = Enum.InputActionType.Bool }, context)
+	make("InputBinding", { KeyCode = keyCode }, action)
+	action.Pressed:Connect(function()
+		-- While something is selected, the D-pad only moves between the buttons
+		if button.Visible and (keyCode == Enum.KeyCode.ButtonB or not GuiService.SelectedObject) then
+			pressed()
+		end
+	end)
+	context.Parent = button
+	local picture = make("ImageLabel", {
+		Name = "PadKey", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1,
+		Position = corner or UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(28, 28), ZIndex = 5,
+	}, button)
+	local function show()
+		picture.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		if picture.Visible then
+			picture.Image = UserInputService:GetImageForKeyCode(keyCode)
+		end
+	end
+	local connection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(show)
+	button.Destroying:Once(function()
+		connection:Disconnect()
+	end)
+	show()
 end
 
 -- Fills a box with a slanted shape and a neon line around it. Returns a function that recolours it.

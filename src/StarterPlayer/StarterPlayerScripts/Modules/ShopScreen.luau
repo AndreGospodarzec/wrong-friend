@@ -405,8 +405,10 @@ local function addDetails(panel: Instance, position: UDim2, size: UDim2, small: 
 		FontFace = ShopLook.Title,
 		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, buttonHeight),
-		TextSize = if small then 14 else 19,
+		TextScaled = true,
 	}, info)
+	make("UITextSizeConstraint", { MaxTextSize = if small then 14 else 19 }, button)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }, button)
 	ShopLook.round(button, 8)
 	local buttonLine = ShopLook.outline(button, C.Green, 2)
 	local buttonGlow = ShopLook.glow(button, C.Green, 14)
@@ -520,6 +522,7 @@ local function build()
 		TextSize = math.floor(top * 0.5),
 	}, panel)
 	ShopLook.round(close, 8)
+	ShopLook.padKey(close, Enum.KeyCode.ButtonB, ShopScreen.close, UDim2.fromScale(0, 1))
 	ShopLook.springy(close)
 	close.Activated:Connect(function()
 		ShopScreen.close()
@@ -728,6 +731,7 @@ local function addOpenButton()
 	})
 	ShopLook.springy(openButton)
 	openButton.Activated:Connect(ShopScreen.open)
+	ShopLook.padKey(openButton, Enum.KeyCode.DPadLeft, ShopScreen.open)
 end
 
 function ShopScreen.Start()

@@ -1,6 +1,163 @@
 # Wrong Friend: Status
 
-Updated 2026-12-28. Stage 1 of 8 is done. Stage 2 (all 9 steps and the four jobs) is built and tested, but **no round with real people has been played yet**. On the owner's request the first visual pass and the big overhaul (coins, levels, goals, special rounds, first-round help) came before that test. Saving is built and passed a leave-and-come-back test with real Roblox storage in Studio. The place is on Roblox since 2026-12-28 (private, not published). Next: a test with at least 4 real people.
+Updated 2026-12-29 (visual overhaul and sliding doors). Marks: Not started, In progress, Implemented (built, not fully tested), Tested (in Studio), Approved (by the owner), Blocked.
+
+**"Tested" means Studio with bots, simulated players or simulated devices. No real person, real phone, controller or published server has tested this game yet.**
+
+## 1. Current state
+A complete round can be played from lobby to reveal and back. The place is on Roblox (133737105483572), private and not published. Last save: **version 53**. All 73 scripts in Studio are the same as in `src`.
+
+**Continue here:** the owner plays a round and looks at the new models, then `Release Checklist.md` from step 2.
+
+## 2. Systems
+| System | State |
+|---|---|
+| Rounds, roles, win rules, leaving and joining | Tested |
+| Recovery: script error, stuck Check, failed avatar, falling out of the mall | Tested, except the failed avatar (Implemented) |
+| Four jobs | Tested |
+| Sightings, "Who is missing?", Memory Check, chase | Tested |
+| Copycat: study, copy, catch. Echoes. | Tested |
+| Help for stuck players | Tested |
+| Special rounds | Implemented (three of five only seen to run) |
+| Own movements: idle with five small habits, walk, run, jump, creeping in the dark, a work pose per job, Check, caught, two ways to win and to lose, hiding | Tested. They are in code (`BodyMotion`), nothing was uploaded. The same rules for everyone. |
+| Screens on computer, tablet and phones | Tested on simulated devices |
+| Controller | Implemented. Buttons fired from a script work. No real controller tried. |
+| Sounds | Volumes measured. Nobody has listened yet. |
+| Levels, coins, goals, achievements, saving | Tested with a pretend store and once with real storage |
+| Shop with coins | Tested |
+| Shop with Robux | Blocked: needs the owner's yes |
+| 3D models from Blender: 8 large ones, 20 shop pieces, 10 shelf pieces | Tested. In the game, sources in `Blender/` |
+| Visual overhaul: 29 more models (doors, exits, shop badges, vending machines, information stands, claw machines, boba bar, tills, make-up mirror, photo booth, headphones, stage monitors, lockers, cones, fuse boxes, mop bucket, trees, flowers, garden bench, bins) | Tested. Installed in version 53, source in `Blender/Mall fittings/` |
+| Automatic glass doors in all 19 doorways (`ShopDoors`) | Tested with bots, 4 separate players and by walking through |
+| Nobody sees through the arcade machines, fountain, speakers, stands or boba bar | Tested |
+| Mask coins after a job, winners' cup at the Reveal, turning coins over the information stands | Tested |
+
+## 3. Next tasks
+1. Owner: play a round, look at the shops and the movements.
+2. Owner: listen to the sounds and music.
+3. Private test with 4 to 8 people: `Tester Guide.md`.
+4. Optional, still made of simple blocks: hedges and their flower balls, balloons, sofas and tables, wooden crates and cardboard boxes in the Service hall, the pictures and floor tiles in the Photo studio, records on the wall in the Music store, the big things above the shop signs. They fit the style, so they stayed.
+
+## 4. Known problems
+- A cheat that watches every body from the start of a round can work out who is copied.
+- A cheat could do a job quickly, because the device needs the answers. It can't skip one, and the server refuses impossible speed.
+- If a server crashes, the last 20 seconds or so of coins can be lost.
+- The owner's avatar has no head in Studio. Check on Roblox.
+- On a sideways phone, open windows cover the round line.
+- The help text is small on a television.
+- Everything sold for coins is bought after about 40 to 50 rounds. New items will be needed.
+- Test windows sometimes hang while loading. Close that one window and try again.
+- Chat bubbles and voice probably don't attach to the game's bodies.
+
+## 5. Tested in this pass
+| Test | Result |
+|---|---|
+| Visual overhaul (version 53): two whole rounds with 5 bots, start of a third | No errors. Friends won one (escaped, also through the new south exit), the Copycat won one. |
+| All four jobs at their stations, real moves | All finished. The arcade job now has the real machine model. |
+| Seeing through arcade machines | Before: the game's sight check passed all four rows, and a person showed through the gap between two machines. Now: 0 of 60 positions, and nothing visible from both sides with the normal camera. Cause: the old blocks were made invisible, and `Sight` ignores invisible parts. Fix: a dark solid "Core" inside the old block. |
+| Walking space | All 14 cores are completely inside blocks that were already solid. The new models are not solid. Only new obstacle: the photo booth, against the wall. |
+| Sliding doors, recorded in 19 doorways for about 7 minutes | Nobody passed a door that was still shut. No flicker when someone stands on the border. Stay open while someone is in the doorway, close about a second after. Walking stays 16 studs a second, chase speed 19. |
+| 4 separate players (plus 2 bots), crossing two doors from both sides | No errors, 60 frames a second in every window, doors right on every screen. This test stopped early in the main part. |
+| Lights out | Doors stay open, exits shine through their new windows, machines and signs go dark. |
+| Speed, 6 people, the owner's Mac, nine places | 60 frames a second everywhere, slowest frame 18.5 to 21.4 ms (was 17.5 to 18.1). Fountain: about 240 drawing steps (was 159) and 176,000 triangles (was 134,000). Not measured on a phone. |
+| Models and movements (version 48): one whole round with 5 bots, lobby to Reveal, then parts of others | No errors. One real guitar job finished, five coins flew and were removed. |
+| Speed with the new models, 6 people, on the owner's Mac, seven places | 60 frames a second everywhere, slowest frame 18 ms, as before. The fountain needs more drawing steps than before (159, was 100). Not measured on a phone. |
+| 4, 6 and 8 separate players, two rounds each, one leaves, two join. 8 players again after the last changes. | No errors on any device. Only the Copycat gets the Copycat list. |
+| 5 rounds in a row with 10 players (9 bots), normal lights out, shorter main part | No errors. Memory and number of objects stay the same. |
+| Whole round on a simulated iPhone 7, upright and sideways | No text cut off |
+| Shop and all six level pages on iPad, Galaxy A16 and iPhone 7 both ways | Clean. One shop button was too narrow, now fixed and checked. |
+| Controller buttons, fired from a script | Shop, level and closing work |
+| Escaping | Moved outside, green flash and confetti |
+| All messages players can send, read again | Role, phase, distance and waits are checked by the server. Nothing new found. |
+| Reward numbers, 400 pretend players | See `Launch Plan.md` |
+| Models in a separate local copy of the mall | All eight load and sit right. The statue was not looked at again after the install script, and the fountain's lamps got a new place in the script afterwards. |
+
+## 6. Still to test
+Real people. Real phone and tablet. Real controller. How it sounds. Two servers and saving on the published game. A failed avatar. The Copycat falling during a chase. Special rounds Security cameras, Short memory and Double trouble in detail. Speed on a real phone with all models in: the fountain view is the heaviest.
+
+## 7. Speed
+| | Earlier today | Now |
+|---|---|---|
+| Parts in the mall | 6,416 | 6,542 (the street outside) |
+| Draw calls | 125 to 164 | 92 (other view, so not a real saving) |
+| Triangles | 127,000 to 158,000 | 87,000 (other view) |
+| Pictures per second on the owner's Mac | 60, slowest 18 ms | 60, slowest 18 ms |
+
+Nothing got slower. Nothing was removed, because it wasn't needed. The 3D models would add about 75,000 triangles in total and save some parts. A weak phone can be much slower than this Mac.
+
+## 8. Blender
+Stages: Modelled, Under review, Approved, Exported, Imported, Tested, Integrated.
+
+| Model | Triangles | Stage |
+|---|---|---|
+| Copycat mask, version 2 (version 1 kept) | 3,134 | Exported, under review by the owner |
+| Golden smile, Neon grin, Cracked porcelain | 4,246 / 3,506 / 3,069 | Exported, under review |
+| Shop mannequin (outfit) | 11,398 | Exported, under review |
+| Fountain | 14,916 | Exported, under review |
+| Arcade machine | 1,776 each, 34 in the mall | Exported, under review |
+| Statue of two identical friends | 8,609 | Exported, under review |
+
+Each has a .blend file, a .glb, and pictures from all sides. `Blender/Put the models in the game.luau` puts them all in after the import. The game already looks for them: masks and the outfit use the 3D model as soon as it is there.
+
+**Mall fittings (2026-12-29):** `build_fittings.py` makes them, `Put the fittings in the game.luau` installs them after the import. `Small changes afterwards.md` lists what was done by hand. All 29: Integrated and Tested.
+
+## 9. Money
+No Robux purchase is active. The coin shop works. Proposal in `Monetization Plan.md`.
+
+## 10. Ready for release?
+**Ready for a private test with friends. Not ready for the public**, because no real person has played it. The way there is in `Release Checklist.md`.
+
+## 11. Owner's open choices
+- May bots fill empty places in the public game?
+- Jobs, Memory Check, catching, exits, rewards and special rounds still have Claude's first numbers. Decide after a round with real people.
+- People who join during a round wait behind a cover until the next lobby (Claude's choice).
+- Badges: the code is ready, the badges must be made on Roblox (`BadgeId` in `Progression`).
+
+## Changes in the autonomous pass (2026-12-29)
+| What | Why |
+|---|---|
+| Own movements and poses for everyone | Players used Roblox's standard walk |
+| A street outside with "You made it out" | Escaped friends stood on an empty floor |
+| Item names, titles and job signs have a largest size in pixels | One name could cover a third of a phone screen. The setting used before did nothing. |
+| Controller: D-pad left opens the shop, D-pad right the level page, B closes. The buttons show the key. | Without a mouse the shop could hardly be reached |
+| Guess box can be used with a controller | It couldn't be selected |
+| Emotes button hides behind the Reveal on small screens | The window covered half of it |
+| A little more contrast and colour in the mall, cold colours at lights out | It looked washed out |
+| Green flash and confetti when you escape | It was only a line of text |
+| Map names in the Reveal are bigger | 8 px was too small on a phone |
+| Icon, three thumbnails, tester guide, release checklist, Robux proposal | For the private test and the launch |
+
+Copies: `Backups/src before animations (2026-12-29)/`, `Backups/src, version 31 (2026-12-29)/`, `Backups/src, version 39 (2026-12-29)/`, and all versions on Roblox.
+
+## Tested in the production pass (2026-12-29, earlier)
+| Test | Result |
+|---|---|
+| Script error in the middle of a round (made on purpose) | Back to the lobby after 2 s, next round normal |
+| Memory Check that never ends (made on purpose) | Round ends after 27 s |
+| Falling out of the mall | New body in the mall, round goes on |
+| Walled in, walking in all directions | Moved to a free spot. Walking in one direction only: nothing happens, as planned. |
+| 4 separate players, one leaves mid-round, a new one joins | Needed escapes drop from 2 to 1, "Waiting for players", then a normal next round |
+| 3 rounds in a row with 10 players (9 bots) | No errors. Number of objects stays the same, so nothing piles up. |
+| 1,512 junk messages to all 18 remotes | No error, nothing gained |
+| Cheater teleports 40 studs and sets their speed to 120 | Pulled back, server speed stays 16 |
+| Win rules | 154 of 154 right |
+| Saving and rewards | 27 of 27 right |
+| Help window on iPhone 7, both ways | All texts fit |
+
+## Changes in the production pass (2026-12-29)
+| What | Why |
+|---|---|
+| Rounds recover from script errors | One error would have stopped all later rounds on that server |
+| Overtime has a limit (27 s) | A Check that broke off would have kept the round going for ever |
+| Avatars are tried again, then a plain look | Someone without a body couldn't play. Possibly why one six-player test never started. |
+| `Unstuck`: 6 s of trying to walk in different directions moves you at most 10 studs, in the same area | Reset is hidden, so stuck players had no way out. Reset would be a way to flee. |
+| Leaving saves only once | It ran twice and gave a false warning |
+| `Music`: lobby and chase. Victory and defeat music. | There was none. The mall stays without music in a round, because footsteps are clues. All APM Music from Roblox's library. |
+| Shop and help window no longer lie on top of each other | Bug: both could be open |
+| Help cards are as high as their text | Everything fits on one page on a computer |
+| Late joiners see about when they play | They saw only "You join the next one" |
+
+Copy from before: `Backups/src before production pass (2026-12-29)/`, and version 16 on Roblox.
 
 ## Decisions
 
@@ -22,110 +179,6 @@ Also approved on 2026-12-28, with the owner's refinements:
 - D. Required escapes = ceiling(starting players / 2). Echoes never count.
 
 Details Claude chose to make these work, to be checked in testing: marks appear after 5 s, the list keeps two sightings per name, answers in a Check stay hidden, a drink joins the souvenir at the fountain, the required number drops by one if an active friend leaves the game, and the decoy limit depends on starting players.
-
-## Done
-
-- [x] Market research and design review
-- [x] Seven decisions approved
-- [x] Rules A to D approved, refined and checked against the other mechanics
-- [x] Project folder, design document, roadmap
-- [x] Blender connector installed; reading and editing a scene tested
-- [x] Separate place made by the owner: `Place1.rbxl` in this folder (a file on the Mac, not on Roblox yet)
-- [x] Stage 2, step 1: module folders, start scripts and one settings file. Runs with no errors.
-- [x] AuthorityMode set to Server, checked in Studio and in a running game
-- [x] Round length settled: 4 min 5 s (owner)
-- [x] Stage 2, step 2: grey mall
-- [x] Stage 2, step 3: round timer, roles, player groups and the one win function (rule D)
-- [x] Stage 2, step 4: Study, Copy, end of a disguise, early cheat test
-- [x] Step 4 extra: bodies that aren't linked to a player
-- [x] Stage 2, step 5: souvenir and drink, notes, sightings and the "Who is missing?" list (jobs not included)
-- [x] Shop stage 1: shop button and shop screen for computer, tablet and phone (upright and sideways)
-- [x] Shop stage 2: catalog of all items
-- [x] Shop stage 3: try items on, equip them and take them off. 19 entries in the catalog: own look plus four finished items (Mall shadow and Cardboard mask are free; Neon tracksuit and Neon grin can be tried on but not bought). 14 are placeholders.
-- [x] Stage 2, step 5b: four jobs (arcade machine, guitar, food order, lost clothes), done on the computer and on a simulated phone
-- [x] Stage 2, step 6: Memory Check, naming and the chase (rules B and C)
-- [x] Stage 2, step 7: catching and Echoes
-- [x] Stage 2, step 8: lights out, two exits and a simple reveal
-- [x] Stage 2, step 9: simple bots for testing alone
-- [x] First visual pass (owner's quality overhaul request): mall, eight shops, light, movement, sound and screens
-- [x] Big overhaul (owner's development directive): progression, coins, special rounds, help, emotes, phone layout. Details under Big overhaul.
-
-## To do next
-
-- [x] Place saved to Roblox as Wrong Friend, private (place 133737105483572, experience 10796665503)
-- [ ] Test on Roblox: saving, joining again, two servers, the avatar's head, usage statistics.
-- [ ] Owner checks the rewards, prices and special rounds (Claude's first guesses)
-- [ ] After that: make badges on Roblox and enter their IDs in `Progression` (optional `BadgeId`)
-
-- [ ] Owner tries the outfits and masks in the shop (press Play, then Shop)
-- [ ] Owner walks through the new mall, listens to the sounds and says what feels wrong
-- [ ] Try the jump button on a real phone
-- [ ] Decide on a Reset rule
-- [ ] Owner tries a Memory Check with friends and checks Claude's choices for step 6 (see the step 6 results)
-- [ ] Owner checks Claude's choices for step 7 (see the step 7 results)
-- [ ] Owner checks Claude's choices for step 8 (see the step 8 results)
-- [ ] Owner plays a few rounds with the bots
-- [ ] Greybox test with at least 4 real people, better 6 to 8
-- [ ] Owner plays the four jobs and says what feels too easy, too hard or too long
-- [ ] Owner confirms: the clothes job is in Lost and found (there is no clothing store), and each job counts once per round
-- [ ] Owner checks the choices Claude made in step 5 (see the step 5 results)
-- [ ] Owner confirms: people who join during a round wait behind a cover screen until the next lobby (Claude's choice, not in the design document)
-- [ ] Owner saves the place to Roblox under the name Wrong Friend (needed before testing with friends)
-- [ ] Find 4 to 8 people for the first real test
-
-## Open issues
-- Saving works with real Roblox storage for one player in Studio (2026-12-28). Not tested: two servers at once, and a real player on the Roblox app or website.
-- If a server crashes, at most the last 20 s or so of coins can be lost.
-- The console showed "Unknown action nil" many times during a test. That text isn't in the game's scripts; source unknown.
-- Usage statistics and badges: the code is there, nothing has been sent or given yet.
-- Overhaul: tested in Studio with bots, 4 simulated players and a simulated iPhone 7 only. No real people, real phone or controller.
-- Special rounds: all five ran in Studio. Rush hour and Power cuts were checked in detail; for Security cameras, Short memory and Double trouble only that the round runs. A Mystery round hasn't been watched.
-- On an upright phone, big messages ("Run!", "passed") cover the tip line for a few seconds.
-- The stand-in head only appears if Roblox can't load the real one. Whether real avatars keep their heads must be seen on Roblox.
-- Visual pass: not seen on a real phone or a weak device. Speed was measured on the owner's Mac only.
-- Visual pass: Claude checked that the six background sounds load and play, not how they sound together.
-- Visual pass: on an upright phone the lists and the lines under the clock fill most of the top third of the screen.
-- Visual pass: characters still use Roblox's standard walk. No new character animations were made.
-- Visual pass: the new trees, vending machines and two speakers are solid and tall, so they block sight and can be hidden behind.
-
-- Jobs: a cheat program could read the answers, because the device needs them to show right and wrong at once. The server still checks every move, the distance and a minimum time, so a cheat could only do a job quickly, not skip it.
-- Check: the "Who is missing?" list is hidden on the suspect's screen, but a cheat program could still read it. That helps only with the two place questions.
-- Check: a Copycat who dies during a chase comes back as itself and has got away. Not tested. Nothing in the mall can kill a player now.
-- Check: not tested on a real phone, with a controller, by ear, or by real people. Chase speed, push and distances are guesses.
-- Jobs: not tested on a real phone, with a controller, or by ear (Claude checked that the sounds load, not how they sound).
-- Jobs: on an upright phone the window covers the lower part of the two lists while it is open. Before that, the role line already ran under those lists.
-- Shop: prices and unlock levels are guesses. Items for Robux can't be bought.
-- Outfits and masks are taken off when roles are given out and come back in the next lobby. They aren't shown at the Reveal.
-- Shop: not tested on a real phone or with a controller
-- The owner's avatar has no head in Studio, in the mall and in the shop. Studio says "Authentication required" for that head (104250228361467). Not caused by the shop. Check it once the place is on Roblox.
-- One shop test with 5 test players hung while loading and had to be closed. The next try worked.
-- Arcade to Photo studio takes 15.2 s, slightly over the 12 to 15 s goal. Left as it is.
-- The mall is only tested by one player and by simulation. How crowded or lonely it feels needs real people.
-- Internet delay is only tested for walking and jumping, in simulation. Phones are only tested on a simulated iPhone.
-- Studio can run at most 8 test players. Rounds with 9 or 10 are checked by the win rule test only, not with live players.
-- A player who dies during a round comes back at the fountain, in the same group. If we bring Reset back, it could be used to flee, so it needs a rule first.
-- Bots prove that the rules work, not that the game is fun or fair. Don't tune numbers from bot rounds.
-- Exits: whether 40 s is fair, and whether the Copycat simply waits at an exit, is unknown until real people play.
-- Lights out and the reveal: not tested on a real phone, with a controller, or by ear.
-- Testing: `BillboardGui` signs with `AlwaysOnTop` don't show in Claude's screenshots. The exit signs are drawn on the screen instead.
-- Catching: whether a friend can really run away in time is a guess. It needs real people and real internet delay.
-- Catching and Echoes: not tested on a real phone, with a controller, or by ear. The white mask is only seen without a head under it, because Studio can't load that head.
-- A 7-player test run hung while loading once. The next runs worked.
-- Server size must be set to 10 on the Roblox website once the place is there. With more, extra players wait.
-- The 70 lamps cast no shadows, for speed and so every area stays readable.
-- **A cheat that watches every body can still see through disguises.** It remembers which name each body had first and notices the change. Tested, not fixed.
-- Chat bubbles and voice probably don't attach to the new bodies (not tested). Roblox's own emote menu doesn't work with them; the game has its own.
-- Roblox's Reset button is hidden, because it can't reach the new bodies. A stuck player has no way out yet.
-- The phone jump button isn't confirmed. The test tool can't press it, not even with a normal Roblox body.
-- One six-player test run never started its round. Cause unknown. Runs with 4, 5 and 7 players (plus one late joiner) all started normally.
-- In local test windows, avatars show as plain ones, because pretend players have no Roblox account
-- Players still stand in the ring round the fountain when the main part starts, so anyone who lingers there for 5 s near the Copycat is studied. Watch this in testing.
-- The Copycat's panel now fits a simulated iPhone. No real person has used it.
-- On a phone, lines with two places in the "Who is missing?" list are small. Check on a real phone.
-- Controller buttons (X to take, X to mark the middle of the screen) are built but not tested
-- Importing from Blender into Roblox is untested
-- Blender tools didn't appear in the chat that was open during setup
-- The source of `Reference/concept 2.webp` is unknown, so it is for reference only
 
 ## What is in the place
 
@@ -168,6 +221,8 @@ Details Claude chose to make these work, to be checked in testing: marks appear 
 | `ReplicatedStorage.Shared.BodyControl` | Moves bodies from their player's keys (server and own device) |
 | `ReplicatedStorage.Shared.BodyGiven` | Tells a player which body is theirs, and nobody else |
 | `ServerScriptService.Modules.Bodies` | Makes, finds and removes bodies. Use `Bodies.of(player)`, never `player.Character`. |
+| `ServerScriptService.Modules.Unstuck` | Frees players who are stuck |
+| `StarterPlayerScripts.Modules.Music` | Lobby and chase music |
 | `StarterPlayerScripts.Modules.OwnBody` | Connects a device to its own body |
 | `StarterPlayerScripts.Modules.BodySounds` | Footsteps and jumps of other players |
 | `ServerScriptService.Modules.Disguise` | Studying, copying and every way a disguise ends |
@@ -193,6 +248,36 @@ Details Claude chose to make these work, to be checked in testing: marks appear 
 | `ServerStorage.ProgressTest` | 24 checks of saving and rewards. On the server while playing: `require(game.ServerStorage.ProgressTest)()` |
 
 A module is a ModuleScript that returns a table, with a `Start` function if it has work to do at the start.
+
+## Notification and HUD pass (2026-12-29)
+Only screens changed. Movement, distances, mall, round times, jobs and rules are the same.
+
+| What | Before (computer, 1439x733) | Now |
+|---|---|---|
+| Jobs, Memory Check, notes, tip | Four lines of 546 px in the middle, under the clock | One column of 252 px, top left |
+| "Who is missing?" | 431 px wide, top left | 252 px, under those lines |
+| Big messages | 428x85, a quarter down the middle | About 185x39, right under the clock |
+| Short messages | 575x50, low in the middle | 22 px high, right edge, 3 at most (2 on a phone) |
+| Copycat's list | 431 px wide, top right | 252 px, top right; folded on an upright phone |
+| Buttons to press | Each at its own height, 46 to 74% down | Bottom of the screen, lowest free place |
+| Role card | 330x176 or larger, 45% down | Smaller, higher, 4.5 s |
+| Reveal | Middle | Still in the middle, now above the shop buttons on an upright phone |
+
+Also: shorter texts, chat window at the bottom left on a computer, Roblox's player list hidden during a round, item and job signs stop growing when you are close (25 studs).
+
+| Test | Result |
+|---|---|
+| Copycat with bots, computer and iPhone 13 both ways | Study, copy, drop, catch, reveal, next round work |
+| Friend with bots, Galaxy A06 sideways | Two jobs finished, Memory Check earned and used, caught, reveal |
+| Friend, iPhone 7 upright | Lights out, exit bar, escape, guess box, reveal |
+| 10 players in the lists | Fits on Galaxy A06, iPad and 1920x1080 |
+| Echo list | iPad, after a real catch |
+| 4 separate test players, what each device got | Only the Copycat got the copy list, other people's items and catch messages. Only the target got "Run!". The name came to the others at the Reveal only. |
+| Fired by hand to check the look, not played | Questions window, mask cracked, got away, power cut, refusals |
+
+Not seen: the "Waiting for players" pill, a chase played to the end in this pass, a controller.
+
+Copies from before: `Backups/Wrong Friend before notification pass (2026-12-29).rbxm` and `Backups/src before notification pass (2026-12-29)/`.
 
 ## Big overhaul (2026-12-28)
 What was added:
@@ -500,6 +585,8 @@ Choices Claude made: jobs only in the main part, each job once per round, a fini
 
 ## Development log
 
+- 2026-12-29: Production pass: audit, safer rounds, help for stuck players, music, screen fixes, Copycat mask in Blender (not imported), cheat test, ten-player run, `Launch Plan.md`. Saved as version 23. Status.md was reordered; the older lists are in GitHub's history.
+- 2026-12-29: Notification and HUD pass, saved to Roblox (version 16, not published). 15 scripts changed, no rules. Details under Notification and HUD pass. Tests used pretend progress, so the owner's coins didn't change. All 69 scripts in `src/` match the Roblox copy.
 - 2026-12-28: `PlayerData.saveSoon` no longer skips a save that comes within 20 s of the last one; it waits and then saves. ProgressTest has 3 new checks, 27 of 27 right (pretend store). `Place1.rbxl` in GitHub is from before this fix; `src/` has it.
 - 2026-12-28: Saving test passed in Studio with real Roblox storage, on the owner's account. Two rounds gave 297 coins, Bubble burst bought for 200, effects volume set to 50%. After leaving and coming back everything was the same: 97 coins, 210 XP, level 2, item owned and worn, 2 achievements, goals, setting.
 - 2026-12-28: Studio Access to API Services turned on (Experience Settings, Security), so test games in Studio now use the real saved data. First real save seen: the owner's profile, 0 coins, lock released. Stopped there because usage ran out. Next: play a round, buy an item with coins, change a setting, stop, start again, compare. If Studio's File menu is short after signing in, restart Studio.

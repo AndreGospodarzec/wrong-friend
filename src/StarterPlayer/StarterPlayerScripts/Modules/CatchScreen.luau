@@ -45,8 +45,8 @@ function CatchScreen.Start()
 	}, nil)
 	local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 	-- A red edge round the screen while the mask is raised at you
-	local edge = make("Frame", { Name = "Danger", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), Visible = false }, area)
-	local edgeLine = ShopLook.outline(edge, RED, 16, 0.25)
+	local edge = make("Frame", { Name = "Danger", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), Visible = false }, area) -- the middle stays clear
+	local edgeLine = ShopLook.outline(edge, RED, 9, 0.25)
 
 	local size = Vector2.new(290, 50)
 	local prompt = make("TextButton", {
@@ -54,7 +54,6 @@ function CatchScreen.Start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.46), -- above the buttons for a Check and a job
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Text = "",
 		Visible = false,
@@ -108,14 +107,14 @@ function CatchScreen.Start()
 			JobSounds.whoosh()
 		elseif what == "Danger" then
 			dangerUntil = a
-			CheckScreen.banner("Run!", "The Copycat raised its mask next to you", RED, 1.6)
+			CheckScreen.banner("Run!", "The Copycat is next to you", RED, 1.6)
 			for index = 0, 2 do
 				task.delay(index * 0.18, JobSounds.note, 9, 0.6)
 			end
 			JobSounds.heart(math.max(1, a - now()) + 0.6)
 			Moments.shake(0.25)
 		elseif what == "Missed" then
-			CheckScreen.banner(`{a} got away`, "Wait a moment before the next try", C.Gold, 2)
+			Toast.show(`{a} got away. Wait a moment`, RED)
 			JobSounds.wrong()
 		elseif what == "Caught" then
 			dangerUntil = 0
@@ -124,7 +123,7 @@ function CatchScreen.Start()
 				Moments.mask(RED)
 				Moments.flash(RED, 0.5)
 				Moments.shake(0.6)
-				CheckScreen.banner("You were caught!", "You are an Echo now. Fool your friends!", C.Violet, 5)
+				CheckScreen.banner("You were caught!", "You are an Echo now. Fool your friends!", C.Violet, 4)
 			else
 				if a == raisedAt then -- only the Copycat knows this name
 					raisedAt = ""
@@ -148,10 +147,7 @@ function CatchScreen.Start()
 		local raised = time < raisedUntil
 		local visible = (target ~= nil or raised) and not CheckScreen.isOpen() and not JobScreen.isBusy()
 		if visible and not prompt.Visible then
-			local goal = if math.min(area.AbsoluteSize.X, area.AbsoluteSize.Y) < 560 then 0.85 else 1.1
-			-- On a phone held upright it goes below the Copycat's list, between the other two buttons.
-			local upright = area.AbsoluteSize.Y > area.AbsoluteSize.X
-			prompt.Position = UDim2.fromScale(0.5, if upright then 0.67 else 0.46)
+			local goal = ShopLook.promptSlot(prompt)
 			scale.Scale = goal * 0.8
 			ShopLook.tween(scale, 0.2, { Scale = goal }, Enum.EasingStyle.Back)
 		end

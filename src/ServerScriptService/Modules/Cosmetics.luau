@@ -38,6 +38,8 @@ local function showTitle(body: Model, itemId: string?)
 	sign.MaxDistance = 60
 	sign.LightInfluence = 0
 	local text = Instance.new("TextLabel")
+	text.AnchorPoint = Vector2.new(0.5, 1)
+	text.Position = UDim2.fromScale(0.5, 1)
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
 	text.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
@@ -46,6 +48,9 @@ local function showTitle(body: Model, itemId: string?)
 	text.TextStrokeColor3 = Color3.fromRGB(15, 13, 34)
 	text.TextStrokeTransparency = 0.2
 	text.TextScaled = true
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(190, 26) -- in pixels, so it stays small close by
+	limit.Parent = text
 	text.Parent = sign
 	sign.Parent = body
 end

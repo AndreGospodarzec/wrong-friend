@@ -44,7 +44,7 @@ local showBanner: (title: string?, detail: string?, color: Color3?, seconds: num
 
 local CheckScreen = {}
 
--- Other screens use the same banner, so two messages never lie on top of each other.
+-- The news for everyone, below the clock. Other screens use the same banner, so two messages never lie on top of each other.
 function CheckScreen.banner(title: string?, detail: string?, color: Color3?, seconds: number?)
 	showBanner(title, detail, color, seconds)
 end
@@ -361,56 +361,102 @@ local function showAnswered(index: number, isRight: boolean)
 	end
 end
 
--- The banner in the upper middle. Returns the function that shows a message in it.
+-- The banner below the clock, as wide as its words. While a window is open it would cover the window's
+-- top, so then the news goes to the messages at the right edge.
+-- Returns the function that shows a message in it.
 local function addBanner(): (title: string?, detail: string?, color: Color3?, seconds: number?) -> ()
 	local frame = make("Frame", {
 		Name = "Banner",
 		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundColor3 = C.Panel,
-		BackgroundTransparency = 0.1,
-		Position = UDim2.fromScale(0.5, 0.275),
-		Size = UDim2.fromOffset(330, 66),
+		BackgroundTransparency = 0.2,
 		Visible = false,
 	}, area)
-	ShopLook.round(frame, 12)
-	local line = ShopLook.outline(frame, C.Cyan, 2.5)
-	local scale = make("UIScale", {}, frame)
-	local title = text(frame, {
-		Name = "Title",
-		FontFace = ShopLook.Title,
-		Position = UDim2.fromOffset(12, 6),
-		Size = UDim2.new(1, -24, 0, 28),
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
-	})
-	local detail = text(frame, {
-		Name = "Detail",
-		FontFace = ShopLook.Medium,
-		Position = UDim2.fromOffset(12, 36),
-		Size = UDim2.new(1, -24, 0, 18),
-		TextColor3 = C.SoftText,
-		TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
-	})
-	make("Frame", { Name = "Time", BackgroundColor3 = C.Cyan, Position = UDim2.new(0, 12, 1, -7), Size = UDim2.fromOffset(306, 3) }, frame)
+	ShopLook.round(frame, 8)
+	local line = ShopLook.outline(frame, C.Cyan, 1, 0.35)
+	local words = make("Frame", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0) }, frame)
+	make("UIListLayout", { HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, words)
+	make("UIPadding", {
+		PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6),
+	}, words)
+	local function row(name: string, font: Font, order: number): TextLabel
+		return text(words, {
+			Name = name,
+			AutomaticSize = Enum.AutomaticSize.Y,
+			FontFace = font,
+			LayoutOrder = order,
+			Size = UDim2.fromScale(1, 0),
+			Text = "",
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+	end
+	local title = row("Title", ShopLook.Title, 1)
+	local detail = row("Detail", ShopLook.Medium, 2)
+	detail.TextColor3 = C.SoftText
+	make("Frame", { Name = "Time", AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = C.Cyan, Position = UDim2.new(0, 8, 1, -2), Size = UDim2.fromOffset(0, 2) }, frame)
+
+	local function fitWords()
+		local wide = math.max(title.TextBounds.X, if detail.Visible then detail.TextBounds.X else 0)
+		frame.Size = UDim2.fromOffset(wide + 24, words.AbsoluteSize.Y)
+	end
+	local top = 0
+	local function place()
+		local hud = ShopLook.hud(area.AbsoluteSize)
+		top = if hud.Small then 54 else math.floor(72 * hud.Scale)
+		title.TextSize = if hud.Small then 14 else math.floor(18 * hud.Scale)
+		detail.TextSize = hud.Text
+		local widest = area.AbsoluteSize.X - (if hud.Upright then 40 else hud.Column * 2 + 56)
+		words.Size = UDim2.fromOffset(math.clamp(widest, 150, 460), 0)
+		frame.Position = UDim2.new(0.5, 0, 0, top)
+	end
+	words:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWords)
+	title:GetPropertyChangedSignal("TextBounds"):Connect(fitWords)
+	detail:GetPropertyChangedSignal("TextBounds"):Connect(fitWords)
+	area:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	place()
+
 	local count = 0
+	local wanted = false
+	local function hide(mine: number)
+		wanted = false
+		ShopLook.fade(frame, false, 0.2)
+		task.delay(0.2, function()
+			if count == mine then
+				frame.Visible = false
+			end
+		end)
+	end
+	RunService.RenderStepped:Connect(function()
+		if wanted then
+			frame.Visible = window == nil and not JobScreen.isBusy()
+		end
+	end)
 	return function(newTitle, newDetail, color, seconds)
 		count += 1
 		local mine = count
-		frame.Visible = newTitle ~= nil
 		if not newTitle then
+			hide(mine)
 			return
 		end
 		title.Text, title.TextColor3 = newTitle, color or C.Text
 		detail.Text = newDetail or ""
+		detail.Visible = newDetail ~= nil
+		fitWords()
 		line.Color = color or C.Cyan
-		local size = math.clamp(math.min(area.AbsoluteSize.X * 0.38 / 330, 1.3), 0.75, 1.3)
-		scale.Scale = size * 0.7
-		ShopLook.tween(scale, 0.25, { Scale = size }, Enum.EasingStyle.Back)
+		wanted = true
+		if window or JobScreen.isBusy() then
+			Toast.show(if newDetail then `{newTitle}: {newDetail}` else newTitle, color)
+		end
+		ShopLook.fade(frame, false, 0)
+		frame.Position = UDim2.new(0.5, 0, 0, top - 10)
+		ShopLook.fade(frame, true, 0.2)
+		ShopLook.tween(frame, 0.2, { Position = UDim2.new(0.5, 0, 0, top) })
 		if seconds then
 			task.delay(seconds, function()
 				if count == mine then
-					frame.Visible = false
+					hide(mine)
 				end
 			end)
 		end
@@ -452,7 +498,6 @@ local function addPrompt()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.5, 0.6), -- above the button that starts a job
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Text = "",
 		Visible = false,
@@ -512,7 +557,7 @@ local function addPrompt()
 		if near ~= before then
 			prompt.Visible = near ~= nil
 			if near and not before then
-				local goal = if math.min(area.AbsoluteSize.X, area.AbsoluteSize.Y) < 560 then 0.85 else 1.1
+				local goal = ShopLook.promptSlot(prompt)
 				scale.Scale = goal * 0.8
 				ShopLook.tween(scale, 0.2, { Scale = goal }, Enum.EasingStyle.Back)
 			end
@@ -520,17 +565,16 @@ local function addPrompt()
 	end)
 end
 
--- One line under the line with your jobs
+-- The line below your jobs, at the top left
 local function addStatus()
 	local label = text(area, {
 		Name = "Status",
 		Text = "",
 		ZIndex = 0,
 	})
-	make("UITextSizeConstraint", { MaxTextSize = 17 }, label)
-	ShopLook.hudLine(label, 2)
+	ShopLook.hudLine(label, 2, C.Pink)
 	return function()
-		label.Visible = not window and not JobScreen.isBusy()
+		label.Visible = not window and JobScreen.showsLines()
 		label.TextColor3 = if held > 0 then C.Cyan else C.Text
 		local wait = math.ceil(waitUntil - now())
 		if held > 0 and running then
@@ -538,7 +582,7 @@ local function addStatus()
 		elseif held > 0 and wait > 0 then
 			label.Text = `Memory Check ready in {wait} s`
 		elseif held > 0 then
-			label.Text = "Memory Check ready: walk up to someone"
+			label.Text = "Check ready: walk up to someone"
 		elseif jobsLeft then
 			label.Text = `Memory Check: {jobsLeft} more {if jobsLeft == 1 then "job" else "jobs"}`
 		else
@@ -571,7 +615,7 @@ function CheckScreen.Start()
 	local handlers: { [string]: (...any) -> () } = {
 		Wallet = function(newHeld: number, newJobsLeft: number?)
 			if newHeld > held then
-				Toast.show("You earned a Memory Check")
+				Toast.show("You earned a Memory Check", C.Green)
 			end
 			held, jobsLeft = newHeld, newJobsLeft
 			if held < 1 and window and window.Kind == "Names" then
@@ -585,16 +629,16 @@ function CheckScreen.Start()
 		end,
 		Refused = function(reason: string)
 			named = nil
-			Toast.show(reason)
+			Toast.show(reason, C.Gold)
 		end,
 		Began = function(name: string, newEndsAt: number)
 			if window and window.Kind == "Names" then
 				close()
-				Toast.show("Someone else started a Memory Check")
+				Toast.show("Someone else started a Memory Check", C.Gold)
 			end
 			running, endsAt = true, newEndsAt
 			bannerTime.Visible = true
-			banner(`{name} is being checked`, if named then `You named: {named}` else "They are safe in the spotlight", C.Cyan, nil)
+			banner(`{name} is being checked`, if named then `You named: {named}` else "Safe in the spotlight", C.Cyan, nil)
 			JobSounds.note(7, 0.35)
 		end,
 		Tested = function(name: string, newEndsAt: number, notes: string)
@@ -656,13 +700,15 @@ function CheckScreen.Start()
 		if phase ~= "Main" and phase ~= "LightsOut" then
 			running, held, jobsLeft, waitUntil = false, 0, nil, 0
 			finish()
-			banner(nil)
+			if phase ~= "Fountain" then -- RoundScreen has just shown what to do there
+				banner(nil)
+			end
 		end
 	end)
 
 	RunService.RenderStepped:Connect(function()
 		local left = math.clamp((endsAt - now()) / SETTINGS.Duration, 0, 1)
-		bannerTime.Size = UDim2.fromOffset(306 * left, 3)
+		bannerTime.Size = UDim2.new(left, -16 * left, 0, 2)
 		if window and window.Kind == "Test" then
 			local bar = window.Panel:FindFirstChild("Time") :: Frame
 			bar.Size = UDim2.fromOffset(276 * left, 4)

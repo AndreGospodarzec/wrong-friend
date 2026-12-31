@@ -13,12 +13,17 @@ local People = require(script.Parent.People)
 
 local bodyGiven = ReplicatedStorage.Shared.BodyGiven
 
+-- Everyone moves with the same animations (BodyMotion adds the rest). An avatar's own walk would be a
+-- way to tell a disguise from the real friend, whenever Roblox is slow to swap it.
+local SAME_FOR_ALL = { "ClimbAnimation", "FallAnimation", "IdleAnimation", "JumpAnimation", "RunAnimation", "SwimAnimation", "WalkAnimation" }
+
 local GROUP = "Bodies" -- people walk through each other, so nobody can block a door
 
 local bodies: { [Player]: Model } = {}
 local looks: { [Player]: HumanoidDescription } = {}
 local folder: Folder
 local givenListeners: { (Player) -> () } = {}
+local requests: { [Player]: number } = {} -- the newest wish for a body, so a slow older one is dropped
 
 local Bodies = {}
 
@@ -32,15 +37,25 @@ function Bodies.lookOf(player: Player): HumanoidDescription
 		return People.lookOf(player)
 	end
 	if not looks[player] then
-		local ok, result = pcall(function()
-			return Players:GetHumanoidDescriptionFromUserIdAsync(player.UserId)
-		end)
+		local ok, result = false, nil :: any
+		for try = 1, if player.UserId > 0 then 3 else 1 do -- test players have no avatar to wait for
+			ok, result = pcall(function()
+				return Players:GetHumanoidDescriptionFromUserIdAsync(player.UserId)
+			end)
+			if ok or not People.isHere(player) then
+				break
+			end
+			task.wait(try * 0.5)
+		end
 		if not ok then
 			warn(`[Wrong Friend] Couldn't load an avatar, using a plain one: {result}`)
 		end
 		local look = if ok then result else Instance.new("HumanoidDescription")
 		if not People.isHere(player) then
 			return look
+		end
+		for _, name in SAME_FOR_ALL do
+			(look :: any)[name] = 0
 		end
 		looks[player] = look
 	end
@@ -69,10 +84,33 @@ function Bodies.remove(player: Player)
 	end
 end
 
+-- Roblox can fail to build an avatar. Then this tries again, from the third time on with a plain look,
+-- because someone without a body couldn't play the round at all.
+local function build(player: Player, request: number): Model?
+	local try = 0
+	while People.isHere(player) and requests[player] == request do
+		try += 1
+		local look = if try <= 2 then Bodies.lookOf(player) else Instance.new("HumanoidDescription")
+		local ok, result = pcall(function()
+			return Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R15)
+		end)
+		if ok then
+			return result
+		end
+		warn(`[Wrong Friend] Couldn't build a body, trying again: {result}`)
+		task.wait(math.min(try * 0.5, 5))
+	end
+	return nil
+end
+
 -- Gives a new body, in place of an old one. Yields. onDied runs once if this body dies.
 function Bodies.give(player: Player, position: CFrame, onDied: (Model) -> ()): Model?
-	local body = Players:CreateHumanoidModelFromDescriptionAsync(Bodies.lookOf(player), Enum.HumanoidRigType.R15)
-	if not People.isHere(player) then
+	local request = (requests[player] or 0) + 1
+	requests[player] = request
+	local body = build(player, request)
+	if not body then
+		return nil
+	elseif not People.isHere(player) or requests[player] ~= request then
 		body:Destroy()
 		return nil
 	end
@@ -95,6 +133,15 @@ function Bodies.give(player: Player, position: CFrame, onDied: (Model) -> ()): M
 		task.spawn(listener, player)
 	end
 	return body
+end
+
+-- Names the pose that everyone sees on this body (module BodyMotion), or nil for none.
+-- Only for things others may know: a pose must never tell who the Copycat is.
+function Bodies.setPose(player: Player, pose: string?)
+	local body = bodies[player]
+	if body then
+		body:SetAttribute("Pose", pose)
+	end
 end
 
 -- Calls the function with the player every time someone gets a new body.
@@ -121,6 +168,7 @@ function Bodies.Start()
 	People.onRemoving(function(player)
 		Bodies.remove(player)
 		looks[player] = nil
+		requests[player] = nil
 	end)
 end
 

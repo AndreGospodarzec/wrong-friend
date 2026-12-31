@@ -333,6 +333,12 @@ function Echoes.make(player: Player)
 	People.send(roleGiven, player, "Echo")
 	local body = livingBody(player)
 	if body then
+		Bodies.setPose(player, "Caught")
+		task.delay(1.4, function()
+			if body:GetAttribute("Pose") == "Caught" then
+				body:SetAttribute("Pose", nil)
+			end
+		end)
 		Disguise.showEffect(body, true)
 		puff(body)
 		caughtEffect(player, body)

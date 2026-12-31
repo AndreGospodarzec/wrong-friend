@@ -19,6 +19,9 @@ local roleGiven = ReplicatedStorage.Shared.RoleGiven
 
 -- The parts of a round that WinRule watches, in order.
 local PLAYED_PHASES = { "Roles", "Fountain", "Main", "LightsOut" }
+-- The longest a Memory Check with its chase can go on after the time is up. A safety net: whatever
+-- goes wrong in a Check, the round still ends.
+local MOST_OVERTIME = GameSettings.Checks.Duration + GameSettings.Chase.RightNameTime + 5
 local RING_RADIUS = 18 -- players start in a circle round the fountain
 
 local random = Random.new()
@@ -153,7 +156,17 @@ local function drawCopycat(starters: { Player }): Player
 	return drawn
 end
 
+local function clearRound()
+	roster = nil
+	finishing = false
+	table.clear(safe)
+	for _, name in { "Winner", "Reason", "CopycatName", "MustEscape", "Escaped" } do
+		roundState:SetAttribute(name, nil)
+	end
+end
+
 local function runRound(starters: { Player })
+	table.clear(safe)
 	local current = Roles.new(starters, random, testCopycat(starters) or drawCopycat(starters))
 	for _, player in starters do
 		roundsWaited[player] = if player == current.copycat then 0 else (roundsWaited[player] or 1) + 1
@@ -190,8 +203,9 @@ local function runRound(starters: { Player })
 			break
 		end
 	end
+	local latest = workspace:GetServerTimeNow() + MOST_OVERTIME
 	while not result do
-		result = WinRule.decide(current:situation(true, finishing))
+		result = WinRule.decide(current:situation(true, finishing and workspace:GetServerTimeNow() < latest))
 		if not result then
 			task.wait() -- a Check or chase is still running
 		end
@@ -202,11 +216,7 @@ local function runRound(starters: { Player })
 	roundState:SetAttribute("CopycatName", copycatName)
 	setPhase("Reveal", GameSettings.Phases.Reveal)
 	task.wait(GameSettings.Phases.Reveal)
-
-	roster = nil
-	for _, name in { "Winner", "Reason", "CopycatName", "MustEscape", "Escaped" } do
-		roundState:SetAttribute(name, nil)
-	end
+	clearRound()
 end
 
 local function onPlayerAdded(player: Player)
@@ -290,7 +300,15 @@ function Round.Start()
 	end
 	task.spawn(function()
 		while true do
-			runRound(runLobby())
+			-- One mistake in a script must not end all rounds of this server. It goes back to the lobby.
+			local ok, problem = xpcall(function()
+				runRound(runLobby())
+			end, debug.traceback)
+			if not ok then
+				warn(`[Wrong Friend] A round stopped because of an error: {problem}`)
+				clearRound()
+				task.wait(2)
+			end
 		end
 	end)
 end
